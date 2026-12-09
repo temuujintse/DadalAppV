@@ -12,9 +12,10 @@ import {
 describe('pet animation state machine', () => {
   beforeEach(() => {
     jest.useFakeTimers();
-    usePetAnimationStore.setState({ transient: null });
+    usePetAnimationStore.getState().reset();
   });
   afterEach(() => {
+    usePetAnimationStore.getState().reset();
     jest.useRealTimers();
   });
 

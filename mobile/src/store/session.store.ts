@@ -30,13 +30,22 @@ export const useSessionStore = create<SessionState>((set, get) => ({
   bootstrap: async () => {
     const tokens = await loadTokens();
     const userId = decodeJwtSub(tokens?.accessToken);
-    if (tokens && userId) await prepareOfflineUser(userId);
-    set({ tokens, userId, status: tokens ? 'signedIn' : 'signedOut' });
+    if (!tokens || !userId) {
+      if (tokens) await clearTokens();
+      set({ tokens: null, userId: null, status: 'signedOut' });
+      return;
+    }
+    await prepareOfflineUser(userId);
+    set({ tokens, userId, status: 'signedIn' });
   },
 
   setTokens: async (tokens) => {
-    await saveTokens(tokens);
     const userId = decodeJwtSub(tokens.accessToken);
+    if (!userId) {
+      await get().signOut();
+      throw new Error('Server returned an invalid access token');
+    }
+    await saveTokens(tokens);
     // Token refresh keeps the same user; only a new sign-in loads offline data.
     if (userId && userId !== get().userId) await prepareOfflineUser(userId);
     set({ tokens, userId, status: 'signedIn' });

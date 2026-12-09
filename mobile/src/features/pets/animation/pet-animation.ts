@@ -80,9 +80,17 @@ interface PetAnimationStore {
   transient: Transient | null;
   play: (state: PetAnimationState) => void;
   clear: (id: number) => void;
+  /** Clears the active animation and timer; used when the store is torn down in tests. */
+  reset: () => void;
 }
 
 let nextId = 0;
+let transientTimer: ReturnType<typeof setTimeout> | null = null;
+
+function clearTransientTimer(): void {
+  if (transientTimer) clearTimeout(transientTimer);
+  transientTimer = null;
+}
 
 export const usePetAnimationStore = create<PetAnimationStore>((set, get) => ({
   transient: null,
@@ -91,11 +99,19 @@ export const usePetAnimationStore = create<PetAnimationStore>((set, get) => ({
     const current = get().transient;
     if (current && current.until > now && PRIORITY[current.state] > PRIORITY[state]) return;
     const id = ++nextId;
+    clearTransientTimer();
     set({ transient: { state, id, until: now + TRANSIENT_MS[state] } });
-    setTimeout(() => get().clear(id), TRANSIENT_MS[state]);
+    transientTimer = setTimeout(() => get().clear(id), TRANSIENT_MS[state]);
   },
   clear: (id) => {
-    if (get().transient?.id === id) set({ transient: null });
+    if (get().transient?.id === id) {
+      clearTransientTimer();
+      set({ transient: null });
+    }
+  },
+  reset: () => {
+    clearTransientTimer();
+    set({ transient: null });
   },
 }));
 

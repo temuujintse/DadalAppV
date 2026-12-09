@@ -1,6 +1,6 @@
 # Family Habit — Архитектур ба хөгжүүлэлтийн төлөвлөгөө
 
-> Төлөв: **Phase 1–10 хэрэгжсэн (Foundation, Auth, Family, Habit engine, Gamification, Pet, Quest & Reward, Offline sync, UI polish, Testing & release).** Огноо: 2026-11-22.
+> Төлөв: **үндсэн Phase 1–10 болон AI Coach/Planner/Pet/Analytics хэрэгжсэн.** Огноо: 2026-12-09.
 > Эх сурвалж: `family_habit_spec.tex` (v1.2), master prompt, AI master prompt.
 
 ## 1. Эхлэлийн үнэлгээ
@@ -18,7 +18,7 @@ Dadal/
       config/               env schema (Zod) — буруу тохиргоотой бол асахгүй
       database/             PrismaService (Prisma 7 + @prisma/adapter-pg)
       common/               errors, filter, envelope interceptor, validation, audit, utils
-      auth/                 register/login/refresh/logout/me, global JwtAuthGuard
+      auth/                 register/login/refresh/logout/me, JWT + live-session guard
       users/                /users/me профайл
       families/             гэр бүл, гишүүд, эрх (family-policy.ts), FamilyAccessService
       invites/              урилгын код, нэгдэх
@@ -29,18 +29,21 @@ Dadal/
       pets/                 pet-rules.ts (care, happiness, cooldown), PetsService, accessories
       quests/               quest-period.ts (өдөр/долоо хоног), QuestsService (дахин тоолох engine, claim)
       rewards/              шагналын каталог, хүсэлт → зөвшөөрөл → олгох
+      notifications/        push token, notification preferences
+      sync/                 offline operation push/pull/status
+      ai/                   coach, planner, pet companion, analytics
       health/               /health
     test/                   e2e (supertest + бодит PostgreSQL)
   mobile/                   Expo SDK 58, Expo Router
     app/                    route-ууд: index (hub), (auth), (onboarding), (tabs), invite, profile
     src/components/ui/      design-system component-ууд
     src/features/*          auth, family, profile, gamification (api hooks, schemas, components)
-    src/services/           API client (single-flight refresh), query client, SecureStore
+    src/services/           API client (single-flight refresh), SQLite offline cache/outbox, SecureStore
     src/store/              Zustand session store
     src/theme/              өнгө, typography, spacing, motion tokens
 ```
 
-Үлдсэн module-ууд (`pets`, `quests`, `rewards`, `notifications`, `sync`, `analytics`, `ai`) тухайн phase-дээ нэмэгдэнэ — хоосон placeholder module үүсгээгүй.
+`pets`, `quests`, `rewards`, `notifications`, `sync`, `analytics`, `ai` нь бүгд дээрх бүтэцт орсон бөгөөд placeholder module байхгүй.
 
 ## 3. Гол шийдвэрүүд
 
@@ -53,7 +56,7 @@ Dadal/
 | Текстийн өнгө | Палитрын өнгө дүүргэлт/icon-д хэвээр; жижиг текстэд бараан хувилбар: `primaryText #C2410C`, `successText #15803D`, `errorText #B91C1C`, `purpleText #6D28D9` (WCAG AA ≥ 4.5:1, `a11y.test.ts` хамгаална). | #F97316 текст 2.7:1, #22C55E 2.3:1 байсан — уншихад хэцүү. |
 | Loading | Жагсаалт ачаалахад skeleton (pulse, Reduce Motion-д статик); офлайн үед skeleton/spinner биш "Холбогдмогц ачаална" тайлбар; хэсгийн алдаа `InlineError`. | Spec 6.5/Phase 9. Офлайн үед query pause хийдэг тул төгсгөлгүй ачаалал гарахаас сэргийлнэ. |
 | Production | Multi-stage Dockerfile (`runtime`: зөвхөн prod deps, Prisma CLI/Studio/TypeScript хасагдсан, non-root, healthcheck; `migrate`: migrate deploy + seed). `docker-compose.prod.yml`: API 127.0.0.1-д, read-only FS, Postgres гадагш хаалттай. Mobile: `eas.json` (development/preview/production), `app.config.ts` release build-д https API URL шаардана. | Нэг командаар гаргах, нууцгүй image, буруу API URL-тэй store build гаргахгүй. |
-| Auth | Access JWT 15 мин (`sub`, `sid`) + opaque refresh `<sessionId>.<secret>` (SHA-256 hash), rotation бүрт солигдоно | Хуучин refresh token дахин ирвэл бүх session хүчингүй (theft detection). Guard хүсэлт бүрт session шалгадаг тул logout шууд хүчинтэй. |
+| Auth | Access JWT 15 мин (`sub`, `sid`) + opaque refresh `<sessionId>.<secret>` (SHA-256 hash), rotation бүрт солигдоно | Client SecureStore-оос зөвхөн бүтэц, issuer/audience, UUID claim, хугацаа зөв access token-ийг сэргээнэ; сервер signature ба live session-ийг хүсэлт бүрт шалгана. Хуучин refresh token дахин ирвэл бүх session хүчингүй. |
 | Нууц үг | Argon2id (m=19 MiB, t=2, p=1) | Spec + OWASP. Байхгүй имэйлд ч dummy hash шалгаж timing-ээр enumeration хийхээс сэргийлсэн. |
 | Family isolation | `FamilyAccessService` нь familyId-г зөвхөн DB membership-ээс авна; өөр гэр бүлийн id → 404 | Client-ийн familyId/role-д итгэхгүй. |
 | Нэг гэр бүл | `FamilyMember.userId UNIQUE` | Concurrent create/join → P2002 → 409 `ALREADY_IN_FAMILY` (e2e-ээр шалгасан). |
@@ -74,7 +77,7 @@ Dadal/
 | Pet care | PET 5 / FEED 10 / PLAY 15 / BATH 10 XP (spec 5–15), төрөл бүр өөрийн cooldown (30 мин – 12 цаг). Pet мөрийг `SELECT … FOR UPDATE`-ээр түгжиж давхар товшилтоос хамгаална; idempotencyKey-тэй. | Зэрэг 2 хүсэлт → 1 амжилт (e2e). |
 | Аз жаргал | Уншихдаа цагт 1.5 оноогоор аажим буурна, **25-аас доош хэзээ ч буурахгүй**; XP, level, чимэглэлийг хэзээ ч хасахгүй; "LONELY" үед "чамайг санасан" гэх зөөлөн текст (буруутгахгүй). | Spec 3.5 — шийтгэлгүй. |
 | Чимэглэл | DEFAULT / Pet level / хэрэглэгчийн level / achievement-аар нээгдэнэ, нэг удаа нээгдвэл үүрд; slot бүрт нэг (`@@unique(petId, equippedSlot)`). | |
-| Pet animation | **Rive-ийн оронд одоохондоо react-native-svg + Reanimated** (Expo Go-д ажиллана, Rive нь dev build шаардана). State machine (`pet-animation.ts`: IDLE, HAPPY, SAD, EATING, CARE, LEVEL_UP, SLEEPING, CELEBRATE, UNLOCK) нь renderer-ээс тусдаа — business код зөвхөн `emitPetEvent('HABIT_COMPLETED')` гэх мэт event илгээнэ. Reduced Motion үед хөдөлгөөнгүй, зөвхөн царай солигдоно. 21:00–07:00 унтана. | Rive asset бэлэн болоход зөвхөн renderer солино. |
+| Pet animation | **Rive-ийн оронд одоохондоо react-native-svg + Reanimated** (Expo Go-д ажиллана, Rive нь dev build шаардана). State machine (`pet-animation.ts`: IDLE, HAPPY, SAD, EATING, CARE, LEVEL_UP, SLEEPING, CELEBRATE, UNLOCK) нь renderer-ээс тусдаа — business код зөвхөн `emitPetEvent('HABIT_COMPLETED')` гэх мэт event илгээнэ. Нэг transient timer л амьдарч, солигдох/цэвэрлэгдэхэд хуучин timer цэвэрлэгдэнэ. Reduced Motion үед хөдөлгөөнгүй, зөвхөн царай солигдоно. 21:00–07:00 унтана. | Rive asset бэлэн болоход зөвхөн renderer солино. |
 | Quest engine | Явцыг үргэлж эх өгөгдлөөс **дахин тоолно** (биелэлт, арчилгаа, XP) — completion, undo, care-ийн transaction дотор болон уншихад. Undo хийвэл COMPLETED → IN_PROGRESS буцна; CLAIMED хэзээ ч буцахгүй. Өдөр/7 хоног (Даваа) нь хэрэглэгч эсвэл гэр бүлийн timezone-оор. | Явц хэзээ ч буруу үлдэхгүй. |
 | Quest claim | Гараар "Шагнал авах" (compare-and-swap → зэрэг 2 claim-аас 1 нь). Хувийн quest → personal XP; гэр бүлийн quest → family XP + `questsCompleted++`, "Хамтын хүч" achievement бүх гишүүнд. | Spec: Daily 20, Family 50 XP. |
 | Гэр бүлийн quest | "Гэр бүлээрээ 5 дадал" = одоогийн гишүүдийн **бүх** биелэлт (хувийн + гэр бүлийн). | Гэр бүлийн дадал цөөн үед ч хүрэх боломжтой. |
@@ -135,7 +138,9 @@ Dadal/
 | GET | /sync/status | серверт синк хийгдсэн үйлдлийн тоо, сүүлийн 20, офлайн цонх |
 | GET | /health | DB ping |
 
-## 6. Тест (2026-11-22-ны байдлаар)
+## 6. Тестийн түүхэн тэмдэглэл
+
+Доорх тоо нь тухайн үеийн snapshot бөгөөд одоогийн бүрэн шалгалтын эх сурвалж биш. Одоогийн шалгалт: `cd backend && npm test && npm run lint && npm run typecheck`; `cd mobile && npm test && npm run lint && npm run typecheck`.
 
 - Backend e2e: 103 ✓ (+ security 9: хуурамч/өөр issuer/`alg:none`/хугацаа дууссан JWT, logout-ын дараах token, security header, 100KB+ body → 413, буруу JSON → 400 (өмнө нь 500 байсан — засав), нууц талбар гарахгүй, injection текстийг өгөгдөл гэж хадгална)
 - Гараар: нэвтрэлтийн rate limit 10 оролдлого → 429; production Docker stack (migrate + seed → healthy → бүртгэл/гэр бүл/дадал/XP), Swagger 404, JSON лог; slim image read-only FS дээр login.
@@ -193,11 +198,12 @@ Dadal/
 | 8 Offline | expo-sqlite cache + outbox, sync engine (backoff, partial success, conflict тайлбар, reconcile), офлайн banner/toast, Profile-ийн синк карт, `/sync/push|pull|status` | ✅ |
 | 9 UI polish | completion particles, skeleton loading, inline error, segmented/tab/care/claim micro-interaction + haptic, аппын Reduce Motion сонголт, header role, текстийн contrast, 44pt хүрэх талбай | ✅ |
 | 10 Release | security e2e + audit, ачааллын хэмжилт, production Docker stack, CI workflow, EAS тохиргоо, deployment runbook (нөөц, хяналт, rollback) | ✅ (бодит сервер/EAS build-ийг хэрэглэгч ажиллуулна) |
-| AI 1–6 | AI foundation → Coach → Planner → Pet Companion → Analytics → Security | Phase 4–6-гийн дараа |
+| AI 1–5 | AI foundation → Coach → Planner → Pet Companion → Analytics | ✅ |
+| AI 6 | Security & optimization | Дараагийн ажил |
 
-## 9. AI интеграцийн бэлтгэл судалгаа (AI master prompt, 18-р хэсэг)
+## 9. AI интеграцийн анхны төлөвлөгөө (түүхэн тэмдэглэл)
 
-**Одоогийн байдал:** NestJS modular monolith, Prisma 7, өөрийн JWT auth, Firebase байхгүй. User/Family/FamilyMember/UserPet model бэлэн; Habit, HabitCompletion, XPTransaction schema-д бий (service нь Phase 4–5).
+Энэ хэсэг нь AI module нэмэхээс өмнөх судалгаа юм. Одоогоор NestJS modular monolith, Prisma 7, өөрийн JWT auth ашиглаж байгаа бөгөөд Coach, Planner, Pet Companion, Analytics module-ууд хэрэгжсэн.
 
 **AI-д шаардлагатай урьдчилсан нөхцөл:** Coach нь habit үүсгэх service (Phase 4), Analytics нь completion/streak өгөгдөл (Phase 4–5), Pet Companion нь pet module (Phase 6)-оос хамаарна. Иймээс AI Phase 1 (foundation)-ийг Phase 4-тэй зэрэг эхлүүлж болох ч Coach/Analytics/Pet нь тэдгээрийн дараа.
 

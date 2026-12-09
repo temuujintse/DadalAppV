@@ -9,6 +9,7 @@ import {
   summarizeRewards,
   weekdayOfKey,
 } from '@/services/offline/logic';
+import { hostFromHostUri } from '@/services/api/config';
 import type { Habit, SyncOperationResult } from '@/types/api';
 
 const habit = (over: Partial<Habit> = {}): Habit =>
@@ -98,10 +99,31 @@ describe('offline logic', () => {
     expect(shown.today).toMatchObject({ date: '2026-11-23', isScheduled: true, isCompleted: false });
   });
 
-  it('reads the user id from a JWT without verifying it', () => {
-    const payload = 'eyJzdWIiOiJ1c2VyLTEifQ'; // {"sub":"user-1"}
-    expect(decodeJwtSub(`x.${payload}.y`)).toBe('user-1');
+  it('reads the user id only from a structurally valid, unexpired access token', () => {
+    const userId = '123e4567-e89b-42d3-a456-426614174000';
+    const sessionId = '123e4567-e89b-42d3-a456-426614174001';
+    const encode = (value: object) =>
+      btoa(JSON.stringify(value)).replace(/=/g, '').replace(/\+/g, '-').replace(/\//g, '_');
+    const header = encode({ alg: 'HS256', typ: 'JWT' });
+    const payload = encode({
+      sub: userId,
+      sid: sessionId,
+      iss: 'family-habit-api',
+      aud: 'family-habit-app',
+      exp: Math.floor(Date.now() / 1000) + 60,
+    });
+    expect(decodeJwtSub(`${header}.${payload}.signature`)).toBe(userId);
+    expect(decodeJwtSub(`${header}.${payload}.`)).toBeNull();
+    expect(decodeJwtSub(`${header}.${encode({ sub: userId })}.signature`)).toBeNull();
+    expect(decodeJwtSub(`${header}.${encode({ sub: userId, sid: sessionId, iss: 'family-habit-api', aud: 'family-habit-app', exp: 0 })}.signature`)).toBeNull();
     expect(decodeJwtSub('garbage')).toBeNull();
     expect(decodeJwtSub(null)).toBeNull();
+  });
+
+  it('keeps IPv6 Metro hosts intact when parsing host URIs', () => {
+    expect(hostFromHostUri('192.168.1.20:8081')).toBe('192.168.1.20');
+    expect(hostFromHostUri('[2001:db8::1]:8081')).toBe('[2001:db8::1]');
+    expect(hostFromHostUri('exp://[2001:db8::1]:8081')).toBe('[2001:db8::1]');
+    expect(hostFromHostUri('not a host')).toBeNull();
   });
 });

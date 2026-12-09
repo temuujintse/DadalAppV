@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, it } from '@jest/globals';
+import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
+import { usePetAnimationStore } from '@/features/pets/animation/pet-animation';
 import {
   celebrateClaim,
   celebrateCompletion,
@@ -59,6 +60,7 @@ const base: CompletionResult = {
 
 describe('celebrateCompletion', () => {
   beforeEach(() => useCelebrationStore.setState({ toast: null, queue: [] }));
+  afterEach(() => usePetAnimationStore.getState().reset());
 
   it('shows the XP toast and queues level-up before achievements', () => {
     celebrateCompletion(base);

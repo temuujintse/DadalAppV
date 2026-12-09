@@ -150,6 +150,9 @@ export function overlayHabit<T extends Habit>(
 }
 
 const B64URL = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const JWT_ISSUER = 'family-habit-api';
+const JWT_AUDIENCE = 'family-habit-app';
 
 function base64UrlDecode(input: string): string {
   let buffer = 0;
@@ -169,15 +172,39 @@ function base64UrlDecode(input: string): string {
 }
 
 /**
- * User id (`sub`) from an access token, used only to keep each user's offline data apart.
- * Not a security check: the server verifies every token.
+ * User id (`sub`) from a structurally valid, unexpired access token, used only to keep each
+ * user's offline data apart. This prevents corrupted SecureStore values from restoring a local
+ * session; the server remains the authority for signature and live-session verification.
  */
 export function decodeJwtSub(token: string | null | undefined): string | null {
-  const part = token?.split('.')[1];
-  if (!part) return null;
+  const parts = token?.split('.');
+  if (!parts || parts.length !== 3 || !parts[0] || !parts[1] || !parts[2]) return null;
   try {
-    const payload = JSON.parse(base64UrlDecode(part)) as { sub?: unknown };
-    return typeof payload.sub === 'string' ? payload.sub : null;
+    const header = JSON.parse(base64UrlDecode(parts[0])) as { alg?: unknown };
+    const payload = JSON.parse(base64UrlDecode(parts[1])) as {
+      sub?: unknown;
+      sid?: unknown;
+      iss?: unknown;
+      aud?: unknown;
+      exp?: unknown;
+    };
+    const sub = payload.sub;
+    const sid = payload.sid;
+    if (
+      header.alg !== 'HS256' ||
+      typeof sub !== 'string' ||
+      !UUID_RE.test(sub) ||
+      typeof sid !== 'string' ||
+      !UUID_RE.test(sid) ||
+      payload.iss !== JWT_ISSUER ||
+      payload.aud !== JWT_AUDIENCE ||
+      typeof payload.exp !== 'number' ||
+      !Number.isFinite(payload.exp) ||
+      payload.exp * 1000 <= Date.now()
+    ) {
+      return null;
+    }
+    return sub;
   } catch {
     return null;
   }

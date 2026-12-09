@@ -3,6 +3,17 @@ import Constants from 'expo-constants';
 const API_PATH = '/api/v1';
 const API_PORT = 3000;
 
+/** Extract Metro's hostname without treating the colons in an IPv6 address as a port. */
+export function hostFromHostUri(hostUri: string | undefined): string | null {
+  if (!hostUri) return null;
+  try {
+    const uri = hostUri.includes('://') ? hostUri : `http://${hostUri}`;
+    return new URL(uri).hostname;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Resolves the API base URL.
  * 1. EXPO_PUBLIC_API_URL when set (staging / production builds).
@@ -17,8 +28,8 @@ export function resolveApiBaseUrl(): string {
     console.error('[config] EXPO_PUBLIC_API_URL is not set in a release build');
   }
 
-  const hostUri = Constants.expoConfig?.hostUri; // e.g. "192.168.1.20:8081"
-  const host = hostUri?.split(':')[0];
+  const hostUri = Constants.expoConfig?.hostUri; // e.g. "192.168.1.20:8081" or "[::1]:8081"
+  const host = hostFromHostUri(hostUri);
   return `http://${host || 'localhost'}:${API_PORT}${API_PATH}`;
 }
 

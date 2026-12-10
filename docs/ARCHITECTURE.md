@@ -252,3 +252,13 @@ Spec-ийн улбар шар палитрыг хэрэглэгч солив: Pr
 - `mobile/src/theme/index.ts`: primary/primarySoft #EEEDFF/primaryPressed #5A52E0; brand Secondary → `purple` (AI/coach дүүргэлт, icon); Accent → `accent`/`warning` (даалгавар, онцгой шагналын товч — бараан тексттэй, 8.8:1); muted текст `secondary` #66657C (brand Secondary биш — #8B85FF жижиг текстэд 3:1 л хүрдэг).
 - Жижиг текстийн хувилбарууд (≥ 4.5:1): primaryText #5249D8, purpleText #5B54D6, warningText #8A5A00. Primary дээрх цагаан текст 4.3:1 (том/тод товчны 3:1-ийг хангана).
 - app.json splash/icon дэвсгэр #F7F7FC, мэдэгдлийн өнгө #6C63FF. Pet (үнэг) болон дадлын өнгөний сонголтууд хэвээр.
+
+## 13. Streak хамгаалалт: freeze ба pause (2026-12-09, хэрэглэгчийн шийдвэр D1/D2)
+Spec-ийн "streak grace mechanic"-ийг (§Streak, шийдвэрийн хүснэгт) дараах байдлаар шийдсэн. Хэрэгжүүлээгүй (UX төлөвлөгөөний Sprint 4, санаа #11).
+- **D1 = A + B.** (A) Дадлыг түр зогсоох (`PAUSED`): зогссон өдрүүд хуваарьгүй өдөртэй адил, streak тасрахгүй. (B) Хувь хүн бүрт долоо хоногт (ISO долоо хоног) 1 автомат freeze: хуваарьтай өдрийг алгасахад автоматаар зарцуулагдана, хуримтлагдахгүй. **XP-ээр freeze худалдаж авахгүй** (хүүхдийн дотоод сэдэл).
+- **SHARED дадал:** freeze-ийг гэр бүлийн түвшинд тооцно. Гэр бүл долоо хоногт 1 freeze-тэй, хамтын streak-ийг хамгаална.
+- **D2.** Pause хамгийн ихдээ **14 хоног**. FAMILY/SHARED дадлыг зөвхөн **OWNER/PARENT** зогсооно. Pause өдрүүд quest/achievement-ийн ахицад **тоологдохгүй** (streak тасрахгүй ч ахиц нэмэгдэхгүй).
+- Техник: freeze-ийг cron-оор олгохгүй, read/write үед `StreakExemption`-оос тооцоолно (Render унтдаг). `computeStreak`/`isStreakAlive`/`liveStreak`/`stored-streak` бүгд ижил `excusedDates` оролт авна. Хуучин өгөгдөлд (exemption хоосон) streak өөрчлөгдөхгүй байх ёстой.
+
+## 14. Өнгөний схем дахин солигдсон (2026-12-10, хэрэглэгч)
+§12-ын violet палитрыг **Variant C** орлоно: саармаг суурь (light + dark), өнгө нь дадлуудаас (контраст ≥ 4.5:1 болгож бараан болгосон 8 өнгө), брэнд violet **#5A52E0** зөвхөн сонгосон өдөр, streak, гол товч, XP-д. Фонт: system stack (SF Pro / Roboto), Nunito хасагдана. Dark mode одоо хийгдэнэ. Дэлгэрэнгүй: `docs/UI_UX_RULES.md` §0, §11; UI Kit: https://claude.ai/artifact/PZayELdYjAMtozJbRCAuXg (DS), https://claude.ai/artifact/8J835hUGqeSbCBJRzgraTn (canvas). Хэрэгжүүлээгүй.

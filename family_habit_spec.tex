@@ -243,7 +243,7 @@ Completion бүр unique idempotency key-тэй байна. Давхар хүс�
 \section{Streak}
 Streak нь хэрэглэгчийн timezone болон local calendar date дээр үндэслэнэ. Дадлын schedule-д орсон өдөр бүр completion шаардана. Schedule-д орсон өдрийг алгасвал current streak тэг болно. Schedule-д ороогүй өдөр (жишээ нь амралтын өдөр) streak-ийг тасалдуулахгүй. Нэг өдөрт нэг л completion бүртгэгддэг тул streak өдөрт хамгийн ихдээ нэгээр өснө.
 
-Цаашид streak grace day эсвэл freeze item нэмэх эсэхийг тусдаа бүтээгдэхүүний шийдвэрээр тогтооно.
+Streak хамгаалалт (2026-12-09-ний шийдвэр): хэрэглэгч дадлыг 14 хүртэл хоног түр зогсоож болно (зогссон өдөр хуваарьгүй өдөртэй адил; FAMILY/SHARED дадлыг зөвхөн OWNER/PARENT зогсооно; quest/achievement-д тоологдохгүй). Мөн хувь хүнд долоо хоногт 1 автомат freeze олгоно (хуримтлагдахгүй, XP-ээр худалдахгүй); SHARED дадалд freeze гэр бүлийн түвшинд тооцогдоно.
 
 % ---------------- 5 ----------------
 \chapter{Gamification ба урамшууллын систем}
@@ -887,7 +887,7 @@ Offline date window & Offline completion хэд хоногийн дараа sync
 XP balance correction & Алдаатай XP-г устгах бус REVERSAL transaction-оор засна.\\
 Pet art pipeline & Rive/Lottie asset, animation state naming, designer handoff стандартыг тогтооно.\\
 Subscription & Дараа нь FamilyPlan, Subscription, Entitlement entity нэмэх.\\
-Streak grace mechanic & Хэрэглэгч streak freeze эсвэл grace day ашиглах эсэхийг дараагийн хувилбарт шийднэ.\\
+Streak grace mechanic & Шийдсэн (2026-12-09): 14 хоног хүртэл pause + долоо хоногт 1 автомат freeze, XP-ээр худалдахгүй.\\
 \bottomrule
 \end{longtable}
 

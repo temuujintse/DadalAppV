@@ -26,7 +26,8 @@ export default function QuestsScreen() {
   const now = useNow(60_000);
   useRefreshOnFocus([quests.refetch]);
 
-  if (quests.isPending || quests.isError) {
+  // A failed background refetch keeps the cached list on screen.
+  if (!quests.data) {
     return (
       <Screen>
         <AppText variant="title">Даалгавар</AppText>

@@ -77,8 +77,15 @@ export default function PetScreen() {
     }
   }, [pet.data]);
 
-  if (pet.isPending) return <LoadingState />;
-  if (pet.isError) {
+  if (pet.isPending) {
+    return (
+      <Screen>
+        <BackHeader />
+        <LoadingState />
+      </Screen>
+    );
+  }
+  if (!pet.data) {
     return (
       <Screen>
         <BackHeader />

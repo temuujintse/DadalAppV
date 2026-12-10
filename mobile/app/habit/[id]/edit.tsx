@@ -39,7 +39,7 @@ export default function EditHabitScreen() {
   );
 
   if (habit.isPending || members.isPending) return <LoadingState />;
-  if (habit.isError || !initialValues || !habit.data) {
+  if (!initialValues || !habit.data) {
     return <ErrorState message={errorMessage(habit.error)} onRetry={() => void habit.refetch()} />;
   }
   const isFamily = habit.data.type === 'FAMILY';

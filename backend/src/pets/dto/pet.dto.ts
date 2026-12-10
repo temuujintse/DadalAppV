@@ -1,17 +1,6 @@
+import { PaginationQueryDto } from '../../common/dto/paginated';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
-import {
-  IsEnum,
-  IsIn,
-  IsInt,
-  IsNotEmpty,
-  IsOptional,
-  IsString,
-  IsUUID,
-  Max,
-  MaxLength,
-  Min,
-} from 'class-validator';
+import { IsEnum, IsIn, IsNotEmpty, IsOptional, IsString, IsUUID, MaxLength } from 'class-validator';
 import { Trim } from '../../common/validation';
 import { AchievementUnlockDto } from '../../gamification/dto/gamification.dto';
 import { QuestCompletedDto } from '../../quests/dto/quest.dto';
@@ -48,21 +37,9 @@ export class CareDto {
   idempotencyKey: string;
 }
 
-export class PetHistoryQueryDto {
-  @ApiPropertyOptional({ minimum: 1, default: 1 })
-  @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  @Min(1)
-  page = 1;
-
+export class PetHistoryQueryDto extends PaginationQueryDto {
   @ApiPropertyOptional({ minimum: 1, maximum: 100, default: 20 })
-  @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  @Min(1)
-  @Max(100)
-  limit = 20;
+  override limit = 20;
 }
 
 // ─── Responses ───

@@ -32,8 +32,15 @@ export default function ProgressScreen() {
     void history.refetch();
   };
 
-  if (me.isPending) return <LoadingState />;
-  if (me.isError) {
+  if (me.isPending) {
+    return (
+      <Screen>
+        <BackHeader title="Миний ахиц" />
+        <LoadingState />
+      </Screen>
+    );
+  }
+  if (!me.data) {
     return (
       <Screen>
         <BackHeader title="Миний ахиц" />

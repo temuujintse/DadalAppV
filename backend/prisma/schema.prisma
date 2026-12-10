@@ -475,6 +475,8 @@ model HabitCompletion {
   completedBy User    @relation("CompletionActor", fields: [completedById], references: [id], onDelete: Restrict)
 
   @@unique([completedById, idempotencyKey])
+  /// Per-actor history: activity stats on every completion/undo, analytics, coach context.
+  @@index([completedById, localDate])
   @@index([habitId, localDate])
   @@index([userId, localDate])
   @@index([familyId, localDate])

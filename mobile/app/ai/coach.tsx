@@ -2,7 +2,7 @@ import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Alert, FlatList, KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MessageCircle, Send, Sparkles } from 'lucide-react-native';
 import { AppText } from '@/components/ui/AppText';
 import { BackHeader } from '@/components/ui/BackHeader';
@@ -32,7 +32,7 @@ import { PlannerTab } from '@/features/ai/components/PlannerTab';
 import { describeSchedule } from '@/features/habits/constants';
 import { errorMessage } from '@/services/api/errors';
 import { colors, radius, spacing } from '@/theme';
-import type { AIRecommendation, AIStatus } from '@/types/api';
+import type { AIMessage, AIRecommendation, AIStatus } from '@/types/api';
 
 type Tab = 'ideas' | 'plan' | 'chat';
 
@@ -75,7 +75,7 @@ export default function AICoachScreen() {
         <View style={styles.pad}>
           <ListSkeleton rows={2} trailing={false} />
         </View>
-      ) : status.isError ? (
+      ) : status.isError && !s ? (
         <View style={styles.pad}>
           <InlineError message={errorMessage(status.error)} onRetry={() => void status.refetch()} />
         </View>
@@ -207,6 +207,9 @@ function ChatTab() {
   const send = useSendChat();
   const [text, setText] = useState('');
   const pendingKey = useRef<{ text: string; key: string } | null>(null);
+  const listRef = useRef<FlatList<AIMessage>>(null);
+  // The screen's SafeAreaView skips the bottom edge; the composer keeps clear of the home indicator.
+  const insets = useSafeAreaInsets();
 
   const submit = () => {
     const message = text.trim();
@@ -226,15 +229,21 @@ function ChatTab() {
 
   const messages = conversation.data?.messages ?? [];
   return (
+    // iOS pads; Android (edge-to-edge, so adjustResize no longer resizes the window) shrinks the
+    // height so the chat input stays above the keyboard.
     <KeyboardAvoidingView
       style={styles.flex}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       keyboardVerticalOffset={8}
     >
       <FlatList
+        ref={listRef}
         data={messages}
         keyExtractor={(m) => m.id}
         contentContainerStyle={styles.chat}
+        keyboardShouldPersistTaps="handled"
+        // Keep the newest message (and the thinking indicator) in view.
+        onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: true })}
         renderItem={({ item }) => <AIMessageBubble message={item} />}
         ListHeaderComponent={
           conversationId ? (
@@ -269,7 +278,7 @@ function ChatTab() {
           </View>
         }
       />
-      <View style={styles.composer}>
+      <View style={[styles.composer, { paddingBottom: spacing.lg + insets.bottom }]}>
         <View style={styles.flex}>
           <TextField
             label=""
@@ -319,7 +328,6 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end',
     gap: spacing.sm,
     paddingHorizontal: spacing.lg,
-    paddingBottom: spacing.lg,
   },
   send: {
     width: 52,

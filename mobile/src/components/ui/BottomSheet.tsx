@@ -1,5 +1,5 @@
 import { ReactNode } from 'react';
-import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
 import Animated, { SlideInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, radius, spacing } from '@/theme';
@@ -29,30 +29,35 @@ export function BottomSheet({
         accessibilityRole="button"
         accessibilityLabel="Хаах"
       />
-      <Animated.View
-        entering={SlideInDown.duration(260)}
-        style={[styles.sheet, { paddingBottom: spacing.lg + insets.bottom }]}
-        accessibilityViewIsModal
+      {/* Lifts the sheet above the keyboard so its text fields stay visible while typing. iOS pads;
+          Android (edge-to-edge, so adjustResize no longer resizes the window) shrinks the height. */}
+      <KeyboardAvoidingView
+        style={styles.keyboard}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
-        <View style={styles.handle} />
-        {title ? (
-          <AppText variant="heading" align="center">
-            {title}
-          </AppText>
-        ) : null}
-        {children}
-      </Animated.View>
+        <Animated.View
+          entering={SlideInDown.duration(260)}
+          style={[styles.sheet, { paddingBottom: spacing.lg + insets.bottom }]}
+          accessibilityViewIsModal
+        >
+          <View style={styles.handle} />
+          {title ? (
+            <AppText variant="heading" align="center">
+              {title}
+            </AppText>
+          ) : null}
+          {children}
+        </Animated.View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
   backdrop: { ...StyleSheet.absoluteFill, backgroundColor: colors.overlay },
+  keyboard: { flex: 1, justifyContent: 'flex-end', pointerEvents: 'box-none' },
   sheet: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
+    maxHeight: '90%',
     backgroundColor: colors.background,
     borderTopLeftRadius: radius.xl,
     borderTopRightRadius: radius.xl,

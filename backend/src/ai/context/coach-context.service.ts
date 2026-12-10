@@ -1,7 +1,8 @@
 import { Injectable } from '@nestjs/common';
-import { addDays, fromDbDate, toDbDate } from '../../common/utils/local-date';
+import { addDays, fromDbDate, minDate, toDbDate, weekdayOf } from '../../common/utils/local-date';
 import { DEFAULT_TIMEZONE, localDateString } from '../../common/utils/timezone.util';
 import { PrismaService } from '../../database/prisma.service';
+import { liveStreak } from '../../streaks/stored-streak';
 
 export interface CoachContext {
   audience: 'child' | 'adult';
@@ -56,7 +57,10 @@ export class CoachContextService {
       take: MAX_HABITS,
       include: {
         scheduleDays: { select: { weekday: true } },
-        streaks: { where: { userId }, select: { currentStreak: true } },
+        streaks: {
+          where: { userId },
+          select: { currentStreak: true, longestStreak: true, lastCompletedDate: true },
+        },
         completions: {
           where: { completedById: userId, localDate: { gte: toDbDate(from) } },
           select: { localDate: true },
@@ -75,8 +79,9 @@ export class CoachContextService {
         const days = new Set(h.scheduleDays.map((d) => d.weekday));
         const start = fromDbDate(h.startDate) > from ? fromDbDate(h.startDate) : from;
         let scheduled = 0;
-        for (let d = start; d <= today; d = addDays(d, 1)) {
-          if (days.has(new Date(`${d}T00:00:00Z`).getUTCDay())) scheduled++;
+        const end = h.endDate ? minDate(today, fromDbDate(h.endDate)) : today;
+        for (let d = start; d <= end; d = addDays(d, 1)) {
+          if (days.has(weekdayOf(d))) scheduled++;
         }
         const done = new Set(h.completions.map((c) => fromDbDate(c.localDate))).size;
         return {
@@ -86,7 +91,7 @@ export class CoachContextService {
           completionRate30d: scheduled
             ? Math.round((Math.min(done, scheduled) / scheduled) * 100)
             : 0,
-          currentStreak: h.streaks[0]?.currentStreak ?? 0,
+          currentStreak: h.streaks[0] ? liveStreak({ ...h.streaks[0], habit: h }).current : 0,
         };
       }),
       recentlyRejected: rejected

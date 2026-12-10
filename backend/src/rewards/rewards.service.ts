@@ -173,7 +173,7 @@ export class RewardsService {
       include: REDEMPTION_INCLUDE,
     });
     const managers = await this.managerCount(this.prisma, membership.familyId);
-    if (replay) return this.toDto(replay, userId, membership, managers);
+    if (replay) return this.replayOf(replay, rewardId, userId, membership, managers);
 
     try {
       const created = await this.prisma.$transaction(async (tx) => {
@@ -226,7 +226,7 @@ export class RewardsService {
           where: { userId_idempotencyKey: { userId, idempotencyKey } },
           include: REDEMPTION_INCLUDE,
         });
-        if (again) return this.toDto(again, userId, membership, managers);
+        if (again) return this.replayOf(again, rewardId, userId, membership, managers);
       }
       throw err;
     }
@@ -389,6 +389,23 @@ export class RewardsService {
   }
 
   // ───────────────────────────── Helpers ─────────────────────────────
+
+  /** A retry must target the same reward; a key reused for another reward is a client bug. */
+  private replayOf(
+    row: RedemptionRow,
+    rewardId: string,
+    userId: string,
+    membership: MembershipWithFamily,
+    managers: number,
+  ): RedemptionDto {
+    if (row.rewardId !== rewardId) {
+      throw AppException.conflict(
+        ErrorCode.IDEMPOTENCY_KEY_REUSED,
+        'Энэ хүсэлтийн түлхүүр өөр шагналд ашиглагдсан байна.',
+      );
+    }
+    return this.toDto(row, userId, membership, managers);
+  }
 
   private managerCount(db: PrismaTx, familyId: string): Promise<number> {
     return db.familyMember.count({ where: { familyId, role: { in: ['OWNER', 'PARENT'] } } });

@@ -5,6 +5,7 @@ import { fromDbDate, toDbDate } from '../../common/utils/local-date';
 import { DEFAULT_TIMEZONE, localDateString } from '../../common/utils/timezone.util';
 import { PrismaService } from '../../database/prisma.service';
 import { Prisma } from '../../generated/prisma/client';
+import { liveStreak, STREAK_HABIT_INCLUDE } from '../../streaks/stored-streak';
 import { AIOrchestrator } from '../ai-orchestrator.service';
 import { AnalyticsDto } from '../dto/analytics.dto';
 import { Insight, INSIGHT_JSON_SCHEMA, insightSchema } from './insight.schemas';
@@ -136,7 +137,11 @@ export class AnalyticsService {
         },
         select: { habitId: true, localDate: true },
       }),
-      this.prisma.habitStreak.findMany({ where: { userId }, select: { currentStreak: true } }),
+      // Stored streaks of live habits only, judged as of today (a missed day breaks them).
+      this.prisma.habitStreak.findMany({
+        where: { userId, habit: { deletedAt: null, status: 'ACTIVE' } },
+        include: STREAK_HABIT_INCLUDE,
+      }),
     ]);
 
     return computeMetrics(
@@ -149,7 +154,7 @@ export class AnalyticsService {
         endDate: h.endDate ? fromDbDate(h.endDate) : null,
       })),
       completions.map((c) => ({ habitId: c.habitId, localDate: fromDbDate(c.localDate) })),
-      streaks.map((s) => s.currentStreak),
+      streaks.map((s) => liveStreak(s).current),
     );
   }
 }

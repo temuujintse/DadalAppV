@@ -1,23 +1,10 @@
 import { Injectable } from '@nestjs/common';
-import { fromDbDate } from '../common/utils/local-date';
-import { localDateString } from '../common/utils/timezone.util';
 import { PrismaTx } from '../database/prisma.service';
 import { Achievement } from '../generated/prisma/client';
-import { effectiveStreak } from '../streaks/streak-calculator';
+import { liveStreak, STREAK_HABIT_INCLUDE } from '../streaks/stored-streak';
 import { isAchieved, UserMetrics } from './achievement-rules';
 import { levelFromXp } from './level';
 import { XpLedgerService } from './xp-ledger.service';
-
-const STREAK_HABIT_SELECT = {
-  habit: {
-    select: {
-      timezone: true,
-      endDate: true,
-      deletedAt: true,
-      scheduleDays: { select: { weekday: true } },
-    },
-  },
-} as const;
 
 /** Unlocks achievements (once per user) and pays their XP through the ledger. */
 @Injectable()
@@ -50,11 +37,11 @@ export class AchievementsService {
     const g = await db.userGamification.findUnique({ where: { userId } });
     const own = await db.habitStreak.findMany({
       where: { userId, habit: { deletedAt: null } },
-      include: STREAK_HABIT_SELECT,
+      include: STREAK_HABIT_INCLUDE,
     });
     const shared = await db.familyHabitStreak.findMany({
       where: { habit: { deletedAt: null, assignments: { some: { userId } } } },
-      include: STREAK_HABIT_SELECT,
+      include: STREAK_HABIT_INCLUDE,
     });
     const activeHabits = await db.habit.count({
       where: {
@@ -72,22 +59,7 @@ export class AchievementsService {
     });
     const pet = await db.userPet.findUnique({ where: { userId }, select: { level: true } });
 
-    const bestStreak = Math.max(
-      0,
-      ...[...own, ...shared].map(
-        (s) =>
-          effectiveStreak({
-            stored: {
-              currentStreak: s.currentStreak,
-              longestStreak: s.longestStreak,
-              lastCompletedDate: s.lastCompletedDate ? fromDbDate(s.lastCompletedDate) : null,
-            },
-            scheduleDays: s.habit.scheduleDays.map((d) => d.weekday),
-            today: localDateString(s.habit.timezone),
-            endDate: s.habit.endDate ? fromDbDate(s.habit.endDate) : null,
-          }).current,
-      ),
-    );
+    const bestStreak = Math.max(0, ...[...own, ...shared].map((s) => liveStreak(s).current));
 
     return {
       totalCompletions: g?.totalCompletions ?? 0,

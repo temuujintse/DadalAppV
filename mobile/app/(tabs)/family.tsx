@@ -32,7 +32,8 @@ export default function FamilyScreen() {
   const [selected, setSelected] = useState<FamilyMember | null>(null);
   const [editing, setEditing] = useState(false);
 
-  if (family.isPending || family.isError) {
+  // A failed background refetch keeps the cached family on screen.
+  if (!family.data) {
     return (
       <Screen>
         <AppText variant="title">Гэр бүл</AppText>
@@ -125,7 +126,7 @@ export default function FamilyScreen() {
 
       {members.isPending ? (
         <ListSkeleton rows={3} trailing={false} />
-      ) : members.isError ? (
+      ) : !members.data ? (
         <ErrorState
           message={errorMessage(members.error)}
           onRetry={() => void members.refetch()}

@@ -121,7 +121,7 @@ export default function RewardsScreen() {
           <AnimatedNumber value={available} variant="title" suffix=" XP" />
         </View>
         {pending.length > 0 && !manager ? (
-          <AppText variant="caption" color={colors.warning}>
+          <AppText variant="caption" color={colors.warningText}>
             {pending.length} хүсэлт хүлээгдэж байна
           </AppText>
         ) : null}
@@ -143,7 +143,7 @@ export default function RewardsScreen() {
       {tab === 'catalog' ? (
         rewards.isPending ? (
           <ListSkeleton rows={3} />
-        ) : rewards.isError ? (
+        ) : !rewards.data ? (
           <ErrorState
             message={errorMessage(rewards.error)}
             onRetry={() => void rewards.refetch()}

@@ -71,7 +71,7 @@ export default function HabitsScreen() {
 
       {habits.isPending ? (
         <ListSkeleton rows={4} />
-      ) : habits.isError ? (
+      ) : habits.isError && !habits.data ? (
         <ErrorState
           message={errorMessage(habits.error)}
           onRetry={() => void habits.refetch()}
@@ -110,6 +110,7 @@ export default function HabitsScreen() {
         onPress={() => setArchived((a) => !a)}
         style={styles.archiveToggle}
         accessibilityRole="button"
+        accessibilityLabel={archived ? 'Идэвхтэй дадлууд руу буцах' : 'Архивласан дадлууд'}
       >
         <Archive size={16} color={colors.secondary} />
         <AppText variant="caption" color={colors.secondary}>
@@ -130,6 +131,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing.xs,
+    minHeight: 44,
     paddingVertical: spacing.sm,
   },
 });

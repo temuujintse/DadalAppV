@@ -28,6 +28,7 @@ export function TextField({
   onFocus,
   onBlur,
   ref,
+  accessibilityLabel,
   ...rest
 }: TextFieldProps) {
   const [focused, setFocused] = useState(false);
@@ -37,14 +38,16 @@ export function TextField({
 
   return (
     <View style={styles.container}>
-      <AppText variant="label" color={colors.text}>
-        {label}
-      </AppText>
+      {label ? (
+        <AppText variant="label" color={colors.text}>
+          {label}
+        </AppText>
+      ) : null}
       <View style={[styles.inputWrap, { borderColor }]}>
         <TextInput
           ref={ref}
           {...rest}
-          accessibilityLabel={label}
+          accessibilityLabel={accessibilityLabel || label}
           secureTextEntry={hidden}
           placeholderTextColor="#A3AEC0"
           maxFontSizeMultiplier={1.6}

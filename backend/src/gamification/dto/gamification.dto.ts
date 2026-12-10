@@ -1,6 +1,6 @@
+import { PaginationQueryDto } from '../../common/dto/paginated';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
-import { IsIn, IsInt, IsOptional, Max, Min } from 'class-validator';
+import { IsIn, IsOptional } from 'class-validator';
 import {
   AchievementCondition,
   FamilyRole,
@@ -123,19 +123,7 @@ export class AchievementDto {
   unlockedAt: string | null;
 }
 
-export class TransactionsQueryDto {
-  @ApiPropertyOptional({ minimum: 1, default: 1 })
-  @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  @Min(1)
-  page = 1;
-
+export class TransactionsQueryDto extends PaginationQueryDto {
   @ApiPropertyOptional({ minimum: 1, maximum: 100, default: 30 })
-  @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  @Min(1)
-  @Max(100)
-  limit = 30;
+  override limit = 30;
 }

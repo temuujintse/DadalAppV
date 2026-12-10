@@ -39,7 +39,7 @@ export function LeaderboardCard() {
       )}
       {board.isPending ? (
         <ListSkeleton rows={3} trailing={false} />
-      ) : board.isError ? (
+      ) : !board.data ? (
         <InlineError message={errorMessage(board.error)} onRetry={() => void board.refetch()} />
       ) : !board.data.enabled ? (
         <View style={styles.disabled}>

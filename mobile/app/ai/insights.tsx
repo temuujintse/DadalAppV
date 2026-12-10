@@ -39,7 +39,7 @@ export default function InsightsScreen() {
       />
       {report.isPending ? (
         <ListSkeleton rows={3} trailing={false} />
-      ) : report.isError ? (
+      ) : !report.data ? (
         <InlineError message={errorMessage(report.error)} onRetry={() => void report.refetch()} />
       ) : (
         <Report data={report.data} />

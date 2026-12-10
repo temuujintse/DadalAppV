@@ -10,7 +10,7 @@ import { BackHeader } from '@/components/ui/BackHeader';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Screen } from '@/components/ui/Screen';
-import { ErrorState, LoadingState } from '@/components/ui/StateViews';
+import { ErrorState, InlineError, LoadingState } from '@/components/ui/StateViews';
 import {
   newIdempotencyKey,
   useCompleteHabit,
@@ -46,8 +46,17 @@ export default function HabitDetailScreen() {
   const remove = useDeleteHabit();
   useRefreshOnFocus([habit.refetch, calendar.refetch]);
 
-  if (habit.isPending) return <LoadingState />;
-  if (habit.isError) {
+  // Keep the back button reachable while loading (offline, an uncached habit waits here).
+  if (habit.isPending) {
+    return (
+      <Screen>
+        <BackHeader />
+        <LoadingState />
+      </Screen>
+    );
+  }
+  // A failed background refetch keeps showing the cached habit.
+  if (!habit.data) {
     return (
       <Screen>
         <BackHeader />
@@ -145,7 +154,7 @@ export default function HabitDetailScreen() {
           h.canManage ? (
             <Pressable
               onPress={() => router.push(`/habit/${h.id}/edit`)}
-              hitSlop={10}
+              hitSlop={12}
               accessibilityRole="button"
               accessibilityLabel="Дадал засах"
             >
@@ -244,7 +253,7 @@ export default function HabitDetailScreen() {
         <View style={styles.monthHeader}>
           <Pressable
             onPress={() => setMonth(shiftMonth(shownMonth, -1))}
-            hitSlop={10}
+            hitSlop={12}
             accessibilityRole="button"
             accessibilityLabel="Өмнөх сар"
           >
@@ -254,7 +263,7 @@ export default function HabitDetailScreen() {
           <Pressable
             onPress={() => setMonth(shiftMonth(shownMonth, 1))}
             disabled={shownMonth >= currentMonth}
-            hitSlop={10}
+            hitSlop={12}
             accessibilityRole="button"
             accessibilityLabel="Дараагийн сар"
             style={shownMonth >= currentMonth ? styles.disabled : undefined}
@@ -271,7 +280,7 @@ export default function HabitDetailScreen() {
             </AppText>
           </>
         ) : calendar.isError ? (
-          <ErrorState
+          <InlineError
             message={errorMessage(calendar.error)}
             onRetry={() => void calendar.refetch()}
           />
@@ -319,7 +328,7 @@ export default function HabitDetailScreen() {
 }
 
 const styles = StyleSheet.create({
-  undo: { minHeight: 44, justifyContent: "center", alignSelf: "flex-start" },
+  undo: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
   hero: { alignItems: 'center', gap: spacing.xs },
   badges: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: spacing.xs },
   badge: {

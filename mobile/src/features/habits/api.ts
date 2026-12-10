@@ -1,4 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
+import { useCallback } from 'react';
 import { randomUUID } from 'expo-crypto';
 import { refreshProgress } from '@/features/gamification/api';
 import { useNow } from '@/hooks/useNow';
@@ -37,10 +38,9 @@ const usePendingOps = (): QueuedOp[] => useOutboxStore((s) => s.pending);
 export function useHabits(scope: HabitScope = 'all', status: 'ACTIVE' | 'ARCHIVED' = 'ACTIVE') {
   const pending = usePendingOps();
   const today = useToday();
-  return useQuery({
-    queryKey: queryKeys.habitList(`${scope}:${status}`),
-    queryFn: () => api.get<Habit[]>(`/habits?scope=${scope}&status=${status}`),
-    select: (list) => {
+  // Stable `select` so TanStack Query re-runs the overlay only when its inputs change.
+  const select = useCallback(
+    (list: Habit[]) => {
       const stale = scope === 'today' && list.length > 0 && list[0].today.date !== today;
       const source = stale
         ? (queryClient.getQueryData<Habit[]>(queryKeys.habitList('all:ACTIVE')) ?? list)
@@ -48,6 +48,12 @@ export function useHabits(scope: HabitScope = 'all', status: 'ACTIVE' | 'ARCHIVE
       const shown = source.map((h) => overlayHabit(h, pending, today));
       return stale ? shown.filter((h) => h.today.isScheduled) : shown;
     },
+    [scope, pending, today],
+  );
+  return useQuery({
+    queryKey: queryKeys.habitList(`${scope}:${status}`),
+    queryFn: () => api.get<Habit[]>(`/habits?scope=${scope}&status=${status}`),
+    select,
   });
 }
 
@@ -63,11 +69,15 @@ function habitFromLists(id: string): HabitDetail | undefined {
 export function useHabit(id: string) {
   const pending = usePendingOps();
   const today = useToday();
+  const select = useCallback(
+    (habit: HabitDetail) => overlayHabit(habit, pending, today),
+    [pending, today],
+  );
   return useQuery({
     queryKey: queryKeys.habit(id),
     queryFn: () => api.get<HabitDetail>(`/habits/${id}`),
     placeholderData: () => habitFromLists(id),
-    select: (habit) => overlayHabit(habit, pending, today),
+    select,
   });
 }
 
@@ -79,11 +89,19 @@ export function useHabitCalendar(id: string, month?: string) {
   });
 }
 
-/** Any habit change can affect lists, details and calendars. */
-/** Habit changes can move habit lists, quests (progress) and the pet. */
-function refreshHabits() {
+/**
+ * Habit changes can move habit lists, details, calendars, quests (progress) and the pet.
+ * `deletedId` skips refetching the detail/calendar of a habit that no longer exists (a 404
+ * there would flash an error on the screen that is closing).
+ */
+function refreshHabits(deletedId?: string) {
   return Promise.all([
-    queryClient.invalidateQueries({ queryKey: queryKeys.habits }),
+    queryClient.invalidateQueries({
+      queryKey: queryKeys.habits,
+      predicate: deletedId
+        ? (q) => !(q.queryKey[1] !== 'list' && q.queryKey[2] === deletedId)
+        : undefined,
+    }),
     queryClient.invalidateQueries({ queryKey: queryKeys.quests }),
     queryClient.invalidateQueries({ queryKey: queryKeys.pet }),
   ]);
@@ -92,7 +110,7 @@ function refreshHabits() {
 export function useCreateHabit() {
   return useMutation({
     mutationFn: (body: CreateHabitBody) => api.post<HabitDetail>('/habits', body),
-    onSuccess: refreshHabits,
+    onSuccess: () => refreshHabits(),
   });
 }
 
@@ -109,7 +127,7 @@ export function useUpdateHabit(id: string) {
 export function useDeleteHabit() {
   return useMutation({
     mutationFn: (id: string) => api.delete<null>(`/habits/${id}`),
-    onSuccess: refreshHabits,
+    onSuccess: (_data, id) => refreshHabits(id),
   });
 }
 
@@ -117,7 +135,7 @@ export function useSetAssignees(id: string) {
   return useMutation({
     mutationFn: (userIds: string[]) =>
       api.post<HabitDetail>(`/habits/${id}/assignments`, { userIds }),
-    onSuccess: refreshHabits,
+    onSuccess: () => refreshHabits(),
   });
 }
 

@@ -117,7 +117,7 @@ export class PetCompanionService {
   }
 
   private async moment(userId: string, petName: string, today: string): Promise<PetMoment> {
-    const [habits, stats, streak] = await Promise.all([
+    const [habits, stats] = await Promise.all([
       this.habits.list(
         userId,
         Object.assign(new ListHabitsQueryDto(), { scope: 'today', status: 'ACTIVE' }),
@@ -126,7 +126,6 @@ export class PetCompanionService {
         where: { userId },
         select: { lastCompletionDate: true },
       }),
-      this.prisma.habitStreak.aggregate({ where: { userId }, _max: { currentStreak: true } }),
     ]);
     const due = habits.filter((h) => h.canComplete && h.today.isScheduled);
     const last = stats?.lastCompletionDate ? fromDbDate(stats.lastCompletionDate) : null;
@@ -139,7 +138,8 @@ export class PetCompanionService {
       petName,
       dueToday: due.length,
       doneToday: due.filter((h) => h.today.isCompleted).length,
-      bestCurrentStreak: streak._max.currentStreak ?? 0,
+      // From the habit DTOs: their streak is already the live one (a broken run shows 0).
+      bestCurrentStreak: Math.max(0, ...due.map((h) => h.streak.current)),
       daysSinceLastCompletion: daysSince,
       completedToday: last === today,
     };

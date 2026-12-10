@@ -20,9 +20,18 @@ let userId: string | null = null;
 let hydrating = false;
 const dirty = new Map<string, Query>();
 let writeTimer: ReturnType<typeof setTimeout> | null = null;
+/** The write in progress, so sign-out can wait for it before deleting the user's rows. */
+let writing: Promise<void> | null = null;
+
+function flush(): void {
+  writeTimer = null;
+  const run: Promise<void> = (writing ?? Promise.resolve()).then(writeDirty).finally(() => {
+    if (writing === run) writing = null;
+  });
+  writing = run;
+}
 
 async function writeDirty(): Promise<void> {
-  writeTimer = null;
   const owner = userId;
   const queries = [...dirty.values()];
   dirty.clear();
@@ -56,7 +65,7 @@ export function startQueryPersistence(): () => void {
     if (event.type !== 'updated' || event.action.type !== 'success') return;
     if (hydrating || !userId || skipped(event.query.queryKey)) return;
     dirty.set(event.query.queryHash, event.query);
-    writeTimer ??= setTimeout(() => void writeDirty(), WRITE_DELAY_MS);
+    writeTimer ??= setTimeout(flush, WRITE_DELAY_MS);
   });
   return () => {
     unsubscribe();
@@ -93,6 +102,10 @@ export async function hydrateQueries(owner: string): Promise<void> {
 export async function forgetQueries(owner: string): Promise<void> {
   if (userId === owner) userId = null;
   dirty.clear();
+  if (writeTimer) clearTimeout(writeTimer);
+  writeTimer = null;
+  // A write that already started would otherwise land after the delete and leave data behind.
+  await writing?.catch(() => undefined);
   const db = await getDb();
   await db.runAsync('DELETE FROM query_cache WHERE user_id = ?', [owner]);
 }

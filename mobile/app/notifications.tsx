@@ -65,7 +65,7 @@ export default function NotificationsScreen() {
         <View style={styles.pad}>
           <ListSkeleton rows={4} trailing={false} />
         </View>
-      ) : inbox.isError ? (
+      ) : inbox.isError && !inbox.data ? (
         <ErrorState message={errorMessage(inbox.error)} onRetry={() => void inbox.refetch()} />
       ) : items.length === 0 ? (
         <EmptyState

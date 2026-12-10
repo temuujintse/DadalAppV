@@ -20,7 +20,8 @@ export function ProgressBar({
   height?: number;
   accessibilityLabel?: string;
 }) {
-  const clamped = Math.max(0, Math.min(1, progress));
+  // NaN/Infinity (e.g. a 0 / 0 ratio) would break the width style: treat it as empty.
+  const clamped = Number.isFinite(progress) ? Math.max(0, Math.min(1, progress)) : 0;
   const value = useSharedValue(0);
 
   useEffect(() => {

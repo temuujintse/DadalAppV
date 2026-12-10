@@ -28,21 +28,29 @@ interface BaseEntry {
 /**
  * The only writer of XP. Every change is an append-only XPTransaction row plus an aggregate
  * update in the same DB transaction. Must always be called with the caller's `tx`.
+ *
+ * Each post locks the wallet row (SELECT … FOR UPDATE) before reading it, so concurrent writers
+ * queue up: a balance check can never be passed twice with the same XP (e.g. two parents
+ * approving two requests at once), and the stored level is always derived from the latest total.
  */
 @Injectable()
 export class XpLedgerService {
   /** Personal wallet. Returns null when the idempotency key was already applied. */
   async postPersonal(tx: PrismaTx, userId: string, entry: BaseEntry): Promise<WalletState | null> {
-    const before = await tx.userGamification.upsert({
-      where: { userId },
-      create: { userId },
-      update: {},
-    });
+    // INSERT … ON CONFLICT DO NOTHING: safe when two transactions create the wallet at once.
+    await tx.userGamification.createMany({ data: [{ userId }], skipDuplicates: true });
+    await tx.$queryRaw`SELECT 1 FROM "UserGamification" WHERE "userId" = ${userId}::uuid FOR UPDATE`;
+    const before = await tx.userGamification.findUniqueOrThrow({ where: { userId } });
     if (before.balanceXP + entry.amount < 0) {
-      throw AppException.conflict(
-        ErrorCode.XP_ALREADY_SPENT,
-        'Энэ XP аль хэдийн шагналд зарцуулагдсан тул буцаах боломжгүй.',
-      );
+      throw entry.kind === 'SPEND'
+        ? AppException.conflict(ErrorCode.INSUFFICIENT_XP, 'XP хүрэлцэхгүй байна.', {
+            available: before.balanceXP,
+            required: -entry.amount,
+          })
+        : AppException.conflict(
+            ErrorCode.XP_ALREADY_SPENT,
+            'Энэ XP аль хэдийн шагналд зарцуулагдсан тул буцаах боломжгүй.',
+          );
     }
     if (!(await this.insert(tx, { ...entry, walletType: 'PERSONAL', userId }))) return null;
 
@@ -67,11 +75,9 @@ export class XpLedgerService {
 
   /** Family wallet (shared progress, never spent). */
   async postFamily(tx: PrismaTx, familyId: string, entry: BaseEntry): Promise<WalletState | null> {
-    const before = await tx.familyGamification.upsert({
-      where: { familyId },
-      create: { familyId },
-      update: {},
-    });
+    await tx.familyGamification.createMany({ data: [{ familyId }], skipDuplicates: true });
+    await tx.$queryRaw`SELECT 1 FROM "FamilyGamification" WHERE "familyId" = ${familyId}::uuid FOR UPDATE`;
+    const before = await tx.familyGamification.findUniqueOrThrow({ where: { familyId } });
     if (!(await this.insert(tx, { ...entry, walletType: 'FAMILY', familyId }))) return null;
 
     const lifetimeXP = Math.max(0, before.lifetimeXP + entry.amount);
@@ -90,6 +96,7 @@ export class XpLedgerService {
 
   /** Pet wallet. Pet level is derived from pet lifetime XP (same curve as personal levels). */
   async postPet(tx: PrismaTx, petId: string, entry: BaseEntry): Promise<WalletState | null> {
+    await tx.$queryRaw`SELECT 1 FROM "UserPet" WHERE "id" = ${petId}::uuid FOR UPDATE`;
     const before = await tx.userPet.findUniqueOrThrow({ where: { id: petId } });
     if (!(await this.insert(tx, { ...entry, walletType: 'PET', petId }))) return null;
 

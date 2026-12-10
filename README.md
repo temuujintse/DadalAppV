@@ -8,6 +8,7 @@
 | `mobile/` | Expo SDK 58 · React Native 0.88 · Expo Router · TanStack Query · Zustand · RHF + Zod · Reanimated 4 |
 | `docker-compose.yml` | Local PostgreSQL (host port **5433**) + `family_habit_test` DB |
 | `docs/ARCHITECTURE.md` | Архитектур, шийдвэрүүд, roadmap, AI интеграцийн төлөвлөгөө |
+| `AGENTS.md` · `docs/INDEX.md` | AI agent-уудын баг, дүрэм, баримтын жагсаалт |
 | `docs/DEPLOYMENT.md` | Production: Docker stack, нөөц, хяналт, EAS build/submit, шалгах хуудас |
 | `docker-compose.prod.yml` | Production stack (Postgres + migrate job + API) |
 | `.github/workflows/ci.yml` | CI: backend lint/typecheck/unit/e2e/audit, Docker image, mobile checks |

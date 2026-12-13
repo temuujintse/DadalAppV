@@ -74,6 +74,12 @@
         "projectId": "055fa4d2-0858-4528-bae7-1b5c94a885f5"
       }
     },
-    "owner": "tsemiku21"
+    "owner": "tsemiku21",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/055fa4d2-0858-4528-bae7-1b5c94a885f5"
+    }
   }
 }

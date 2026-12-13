@@ -25,6 +25,7 @@
     "expo-sqlite": "~58.0.18",
     "expo-status-bar": "~58.0.6",
     "expo-system-ui": "~58.0.7",
+    "expo-updates": "~58.0.23",
     "lucide-react-native": "1.77.0",
     "react": "19.3.0",
     "react-dom": "19.3.0",
@@ -55,7 +56,9 @@
     "web": "expo start --web",
     "lint": "expo lint",
     "typecheck": "tsc --noEmit",
-    "test": "jest"
+    "test": "jest",
+    "ota": "eas update --channel preview --environment preview",
+    "ota:prod": "eas update --channel production --environment production"
   },
   "private": true,
   "jest": {

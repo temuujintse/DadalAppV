@@ -8,11 +8,13 @@ import { Button } from '@/components/ui/Button';
 import { PressableScale } from '@/components/ui/PressableScale';
 import { Screen } from '@/components/ui/Screen';
 import { useLogout, useMe } from '@/features/auth/api';
-import { colors, radius, shadow, spacing } from '@/theme';
+import { makeStyles, radius, spacing, useTheme } from '@/theme';
 
 export default function FamilySetupScreen() {
   const me = useMe();
   const logout = useLogout();
+  const { colors } = useTheme();
+  const styles = useStyles();
   const name = me.data?.profile.displayName ?? '';
 
   return (
@@ -65,6 +67,8 @@ function Choice({
   description: string;
   onPress: () => void;
 }) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   return (
     <PressableScale
       onPress={onPress}
@@ -85,24 +89,26 @@ function Choice({
   );
 }
 
-const styles = StyleSheet.create({
-  header: { gap: spacing.xs, marginTop: spacing.xl },
-  choice: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    padding: spacing.lg,
-    ...shadow.card,
-  },
-  iconBubble: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
-    backgroundColor: colors.primarySoft,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  choiceText: { flex: 1, gap: 2 },
-});
+const useStyles = makeStyles((c, theme) =>
+  StyleSheet.create({
+    header: { gap: spacing.xs, marginTop: spacing.xl },
+    choice: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.md,
+      backgroundColor: c.surface,
+      borderRadius: radius.lg,
+      padding: spacing.lg,
+      ...theme.shadow.card,
+    },
+    iconBubble: {
+      width: 52,
+      height: 52,
+      borderRadius: 26,
+      backgroundColor: c.primarySoft,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    choiceText: { flex: 1, gap: 2 },
+  }),
+);

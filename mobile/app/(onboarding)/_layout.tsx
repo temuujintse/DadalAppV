@@ -1,11 +1,12 @@
 import { Stack } from 'expo-router';
-import { colors } from '@/theme';
+import { useTheme } from '@/theme';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 
 export const unstable_settings = { anchor: 'family-setup' };
 
 export default function OnboardingLayout() {
   const reduceMotion = useReduceMotion();
+  const { colors } = useTheme();
   return (
     <Stack
       screenOptions={{

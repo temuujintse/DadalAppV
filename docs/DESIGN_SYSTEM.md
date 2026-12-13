@@ -1,91 +1,196 @@
 # DESIGN_SYSTEM.md — Family Habit (mobile)
 
-Эзэмшигч: **FH-Mobile**. Энэ баримт `mobile/`-ийн **одоогийн кодыг** тайлбарлана (2026-12-10).
-Эх сурвалж: `mobile/src/theme/index.ts`, `mobile/src/components/ui/*`, `mobile/src/hooks/useReduceMotion.ts`,
-`mobile/src/store/motion.store.ts`, `mobile/app/_layout.tsx`. Брэнд палитрын шийдвэр: `docs/ARCHITECTURE.md` §12.
+Эзэмшигч: **FH-Mobile**. Энэ баримт `mobile/`-ийн **одоогийн кодыг** тайлбарлана (2026-12-10, Variant C).
+Эх сурвалж: `mobile/src/theme/` (`colors.ts`, `ThemeProvider.tsx`, `appearance.ts`, `index.ts`),
+`mobile/src/components/ui/*`, `mobile/src/store/{motion,appearance}.store.ts`, `mobile/app/_layout.tsx`.
+Шийдвэр: `docs/ARCHITECTURE.md` §14 (§12-ыг орлосон), `docs/UI_UX_RULES.md` §0 C1/C2, §11.
+Дизайны эх: claude.ai Design System https://claude.ai/artifact/PZayELdYjAMtozJbRCAuXg (`project/tokens.json`,
+theme `neutral` = light, `neutral-dark` = dark), canvas https://claude.ai/artifact/8J835hUGqeSbCBJRzgraTn.
 
-Хэв маяг: "Modern Playful Minimalism" — зөөлөн дэвсгэр, том булан, тод primary товч, бага сүүдэр, Монгол хэлний
-кирилл үсэгт зориулсан өргөн мөр хоорондын зай.
+Хэв маяг: **Variant C** — саармаг суурь (цайвар #F5F5F5 / жинхэнэ хар), өнгө нь дадлуудаас, брэнд violet
+**#5A52E0** зөвхөн сонгосон өдөр, streak гинж, гол товч, XP-д. Систем фонт (SF Pro / Roboto). Light + dark.
+
+---
+
+## 0. Theme-д шилжүүлэх заавар (дараагийн агентуудад)
+
+Одоогийн байдал (Sprint A, 2026-12-11): `app/` ба `src/` бүхэлдээ (pets-ийг оролцуулаад) theme-д орсон —
+статик `colors` import **нэг ч үлдээгүй**. Hard-coded hex зөвхөн habit өнгөний түлхүүр (`constants.ts`, `schemas.ts`,
+`pet.tsx`, `AIRecommendationCard.tsx`) ба shadow `#000`. `@/theme`-ийн `@deprecated colors` export одоохондоо
+үлдсэн (хэрэглээгүй, хасаж болно). Шинэ код доорх загварыг дагана.
+
+### 0.1 Загвар
+
+```tsx
+import { StyleSheet, View } from 'react-native';
+import { makeStyles, radius, spacing, useTheme } from '@/theme';
+
+export function HabitRow({ habit }: { habit: Habit }) {
+  const { colors, habit: habitColor } = useTheme(); // JSX дотор (icon color, prop)
+  const styles = useStyles();                       // StyleSheet — scheme тус бүрд нэг удаа үүснэ
+  const h = habitColor(habit.color);                // backend-ийн hex → дэлгэцийн өнгө
+  return (
+    <View style={[styles.row, { backgroundColor: h.tint }]}>
+      <AppText color={h.ink}>{habit.title}</AppText>
+      <Check color={colors.secondary} />
+    </View>
+  );
+}
+
+const useStyles = makeStyles((c) =>
+  StyleSheet.create({
+    row: { backgroundColor: c.surface, borderRadius: radius.lg, padding: spacing.md },
+  }),
+);
+```
+
+Механик алхам (файл бүрт):
+1. `import { colors, … } from '@/theme'` → `import { makeStyles, useTheme, … } from '@/theme'`.
+2. `const styles = StyleSheet.create({…})` → `const useStyles = makeStyles((c) => StyleSheet.create({…}))`,
+   дотор нь `colors.x` → `c.x`.
+3. Style эсвэл өнгө ашигладаг компонент бүрийн эхэнд `const { colors } = useTheme(); const styles = useStyles();`
+   (early `return`-ээс **өмнө**, hook-ийн дүрэм).
+4. Module түвшний өнгөтэй const (`const TONES = { a: colors.x }`) → функц болгоно: `const tones = (c: ColorTokens) => ({…})`.
+5. Default prop-д өнгө бичихгүй (`color = colors.text` ✗) → `color?: string`, биед нь `color ?? colors.text`.
+6. `shadow.card` → `makeStyles((c, theme) => … ...theme.shadow.card)` (dark-д сүүдэргүй).
+7. Reanimated `useAnimatedStyle` доторх өнгө → `useTheme()`-ээс авсан утгыг closure-оор дамжуулна.
+8. Шалгах: `npm run typecheck && npm run lint && npm test`; Профайл → «Харагдах байдал» → Бараан болгож дэлгэцийг харах.
+
+### 0.2 API
+
+| Нэр | Тайлбар |
+|---|---|
+| `useTheme()` | `{ scheme: 'light'\|'dark', isDark, colors, shadow: { card }, habit(storedHex) }` |
+| `makeStyles((c, theme) => StyleSheet.create(…))` | `useStyles` hook буцаана; scheme тус бүрд **нэг удаа** үүсгээд cache-лэнэ |
+| `ThemeProvider` | `app/_layout.tsx`-д. Систем scheme + апп доторх сонголт; `Appearance.setColorScheme` (Alert, Switch, picker, гар) ба `expo-system-ui` root дэвсгэрийг тааруулна |
+| `useAppearanceStore` (`@/theme/appearance`) | `preference: 'system'\|'light'\|'dark'` |
+| `setAppearancePreference` / `loadAppearancePreference` (`@/store/appearance.store`) | SQLite `meta`-д `pref:appearance` түлхүүрээр хадгална (motion-тэй ижил). Root layout эхний дэлгэцээс өмнө ачаална |
+| `lightColors`, `darkColors`, `palettes` | Ижил түлхүүртэй хоёр палитр (тест шалгана) |
+| `habitColor(stored, scheme)`, `habitPalette` | Дадлын өнгөний map (§2.4) |
+| `colors` | **@deprecated** — статик `lightColors`. Зөвхөн шилжээгүй файлууд compile болохын тулд үлдсэн. Шинэ кодонд хэрэглэхгүй |
+| `fontWeights`, `typography`, `spacing`, `radius`, `motion` | Scheme-ээс хамаарахгүй |
+
+Navigation: `(tabs)/_layout.tsx` tab bar, `sceneStyle`, root `Stack` `contentStyle`, React Navigation theme
+(`DarkTheme`/`DefaultTheme` + манай өнгө), `StatusBar` (`light`/`dark`) бүгд theme-ийг дагана.
+`app.json`: `userInterfaceStyle: "automatic"`, splash `dark.backgroundColor #000000`, `expo-system-ui` plugin.
+
+### 0.3 Хийх / хийхгүй
+
+- ✅ Текст: `text`, `secondary` (бүдэг), `*Text` токен. Fill/icon: `primary`, `success`, `purple`, `reward`…
+- ✅ Гол товчны дэвсгэр `primaryAction` + `onPrimary` (dark-д `primary` нь #7A73FF — цагаан текст 4.5:1 хүрэхгүй).
+- ✅ Control-ийн хүрээ (TextField, secondary Button) `borderStrong`; `border` зөвхөн чимэглэлийн зураас.
+- ✅ Дадлын өнгийг **үргэлж** `habit(habit.color)`-оор: `fill` (pill, ring, ✓), `tint` (дэвсгэр), `ink` (tint дээрх текст), `onFill`.
+- ✅ Streak flame `streak` (0 өдөр бол `secondary`, хэзээ ч улаан биш), chip дэвсгэр `streakSoft`.
+- ✅ XP progress `xpBar`, XP badge `xp` + `onXp`; quest/reward icon `rewardIcon`, дэвсгэр `rewardSoft`.
+- ❌ `#RRGGBB` шууд бичихгүй (§9-ийн үл хамаарах зүйлээс бусад). `colors.white`-ийг "цайвар дэвсгэр" гэж хэрэглэхгүй — dark-д буруу.
+- ❌ `habit.color`-ийг (backend hex) шууд `backgroundColor` болгохгүй — цагаан текст 2.2–4.2:1 болно.
+- ❌ Module түвшинд `StyleSheet.create` дотор өнгө — scheme солигдоход шинэчлэгдэхгүй.
+- ❌ `fontFamily` бичихгүй (Nunito хасагдсан) — зөвхөн `typography` / `fontWeights`.
+- ❌ Dark-д сүүдрээр гүн гаргахгүй: `surface` (#1C1C1E) / `surfaceMuted` (#2C2C2E) өнгөөр ялгана.
 
 ---
 
 ## 1. Үндсэн дүрэм
 
 - Өнгө, зай, булан, фонтыг **зөвхөн `@/theme`-ийн токеноор** ашиглана. Шууд hex бичихгүй (үл хамаарах зүйл §9-д).
+- Өнгийг `useTheme()` / `makeStyles()`-ээр (§0); статик `colors` deprecated.
 - UI текст **Монгол хэлээр**. Код, identifier англиар.
 - Дэлгэц бүр loading / empty / error / offline төлөвтэй байна (`StateViews`, `Skeleton`, `SyncBanner`).
 - Дарагдах элемент бүр ≥ 44pt, `accessibilityRole` + Монгол `accessibilityLabel`-тэй.
 - Хөдөлгөөн Reduce Motion-г (систем + апп доторх тохиргоо) хүндэтгэнэ.
 - Expo Go дээр ажиллах ёстой: шинэ native module нэмэхгүй (зөвшөөрөлгүйгээр).
-- App зөвхөн цайвар горимтой: `app.json` → `"userInterfaceStyle": "light"`. Dark mode токен одоогоор байхгүй.
+- Цайвар + бараан горим (`userInterfaceStyle: "automatic"`); Профайл → «Харагдах байдал»: Систем / Цайвар / Бараан.
 
 ---
 
-## 2. Өнгө (`colors`)
+## 2. Өнгө (Variant C, `lightColors` / `darkColors`)
 
-### 2.1 Брэнд палитр (ARCHITECTURE §12, 2026-11-25 эзэмшигчийн шийдвэр)
+Утга нь DS `tokens.json`-ийн `neutral` / `neutral-dark`. Код дахь нэр (DS нэр хаалтанд).
 
-| Брэнд нэр | Hex | Токен | Хэрэглээ |
+### 2.1 Суурь ба брэнд
+
+| Токен | Light | Dark | Хэрэглээ |
 |---|---|---|---|
-| Primary | `#6C63FF` | `colors.primary` | Гол үйлдлийн товч, XP, progress, focus border, идэвхтэй tab |
-| Secondary | `#8B85FF` | `colors.purple` | AI / coach дүүргэлт, icon |
-| Accent | `#FFB84D` | `colors.accent` (= `colors.warning`) | Quest, онцгой шагналын товч (бараан тексттэй), онцлох |
-| Background | `#F7F7FC` | `colors.background` | Дэлгэцийн дэвсгэр, BottomSheet |
-| Text | `#25243A` | `colors.text` | Үндсэн текст, icon |
+| `background` | `#F5F5F5` | `#000000` | Дэлгэц, BottomSheet |
+| `surface` | `#FFFFFF` | `#1C1C1E` | Card, мөр, input, tab bar |
+| `surfaceMuted` | `#EBEBEB` | `#2C2C2E` | ProgressBar / Segmented track, chip |
+| `border` | `#E3E3E3` | `#2C2C2E` | Чимэглэлийн зураас (< 3:1) |
+| `borderStrong` | `#8A8A8E` | `#7C7C82` | Control-ийн хүрээ (≥ 3:1) |
+| `text` | `#2D2D2D` | `#F2F2F7` | Үндсэн текст, icon |
+| `secondary` (text-muted) | `#666666` | `#A1A1A6` | Бүдэг текст, идэвхгүй tab |
+| `placeholder` | `#666666` | `#A1A1A6` | TextField placeholder |
+| `primary` | `#5A52E0` | `#7A73FF` | Fill/тэмдэг: сонгосон өдөр, ring, focus. Текст биш |
+| `primaryAction` / `primaryPressed` | `#5A52E0` / `#4A43C4` | ижил | Гол товч (+ `onPrimary` #FFF, 5.65:1) |
+| `primarySoft` / `primaryText` | `#EEEDFF` / `#5249D8` | `#26244A` / `#A5A0FF` | Зөөлөн дэвсгэр / violet текст |
+| `purple` / `purpleSoft` / `purpleText` (secondary) | `#8B85FF` / `#F0EFFF` / `#5B54D6` | `#8B85FF` / `#26244A` / `#B7B3FF` | AI, quest, reward |
+| `accent` / `accentSoft` / `accentText` / `onAccent` | `#FFB84D` / `#FFF3DC` / `#8A5A00` / `#2D2D2D` | `#FFB84D` / `#3A2C10` / `#FFC970` / `#1C1C1E` | Дулаан accent, quest товч |
 
-> Анхаар: брэндийн "Secondary" (#8B85FF) нь кодод `colors.purple` нэртэй. Кодын `colors.secondary` (#66657C) бол
-> **бүдэг текстийн** өнгө (caption, hint), брэндийн Secondary биш.
+### 2.2 XP, reward, streak, төлөв
 
-### 2.2 Бусад токен
+| Токен | Light | Dark | Хэрэглээ |
+|---|---|---|---|
+| `xp` / `xpSoft` / `xpText` / `onXp` | `#5A52E0` / `#EEEDFF` / `#5249D8` / `#FFF` | `#5A52E0` / `#26244A` / `#A5A0FF` / `#FFF` | XP badge, toast, `+20 XP` |
+| `xpBar` | `#5A52E0` | `#7A73FF` | XP / reward progress fill |
+| `reward` / `rewardSoft` / `rewardText` / `rewardIcon` / `onReward` | `#8B85FF` / `#F0EFFF` / `#5B54D6` / `#5B54D6` / `#FFF` | `#8B85FF` / `#26244A` / `#B7B3FF` / `#B7B3FF` / `#FFF` | Quest, reward, achievement (`onReward` зөвхөн icon / ≥ 20px bold) |
+| `streak` / `streakSoft` | `#B45309` / `#FFF3DC` | `#FF9F0A` / `#3A2C10` | Streak flame / chip |
+| `success` / `successSoft` / `successText` / `onSuccess` | `#178741` / `#E3F1E8` / `#147639` / `#FFF` | `#178741` / `#12301E` / `#4ADE80` / `#FFF` | Биелэлт |
+| `warning` / `warningSoft` / `warningText` | `#FF9F0A` / `#FFF3DC` / `#8A5A00` | `#FF9F0A` / `#3A2C10` / `#FFC970` | Офлайн banner. `warning` fill нь текст/icon **биш** (цагаан дээр 2.06:1); icon, цэг, текст → `warningText` |
+| `error` / `errorSoft` / `errorText` | `#DC2626` / `#FDE7E7` / `#B91C1C` | `#FF453A` / `#3B1414` / `#FF7A72` | Алдаа |
+| `errorFill` / `onError` | `#DC2626` / `#FFF` | `#DC2626` / `#FFF` | Дүүргэлттэй алдааны badge (уншаагүй тоо), 4.83:1 хоёр горимд |
+| `info` / `infoSoft` / `infoText` / `focusRing` | primary-ийн alias | primary-ийн alias | Sync banner, focus |
+| `group` / `groupBorder` | `#EBEBEB` / `#DFDFDF` | `#1C1C1E` / `#2C2C2E` | Habit pill-ийн бүлэг container |
+| `chrome` / `pillButton` | `rgba(255,255,255,.92)` / `#FFF` | `rgba(44,44,46,.92)` / `rgba(0,0,0,.45)` | Хөвөгч товч, pill-ийн товч |
+| `overlay` | `rgba(0,0,0,.40)` | `rgba(0,0,0,.60)` | Backdrop |
+| `white`, `shadow` | `#FFFFFF`, `#000000` | ижил | Цагаан icon (өнгөт fill дээр), сүүдэр |
 
-| Токен | Hex | Хэрэглээ |
-|---|---|---|
-| `primarySoft` | `#EEEDFF` | Primary-ийн зөөлөн дэвсгэр (EmptyState icon, сонгосон avatar, info banner) |
-| `primaryPressed` | `#5A52E0` | Primary дарагдсан төлөв |
-| `surface` | `#FFFFFF` | Card, TextField, товчны secondary дэвсгэр |
-| `surfaceMuted` | `#EFEFF8` | ProgressBar track, Segmented track |
-| `secondary` | `#66657C` | Бүдэг текст (caption, hint, placeholder биш) |
-| `border` | `#E6E5F2` | Хүрээ, Skeleton, BottomSheet handle |
-| `success` / `successSoft` | `#22C55E` / `#DCFCE7` | Амжилт, completion, онлайн цэг |
-| `warning` / `warningSoft` | `#FFB84D` / `#FFF3DC` | Анхааруулга, офлайн banner |
-| `error` / `errorSoft` | `#EF4444` / `#FEE2E2` | Алдааны icon, border / дэвсгэр |
-| `purpleSoft` | `#F0EFFF` | AI-ийн зөөлөн дэвсгэр |
-| `white` | `#FFFFFF` | Primary товч дээрх текст |
-| `overlay` | `rgba(37, 36, 58, 0.45)` | Modal / BottomSheet-ийн backdrop |
+### 2.3 Contrast
 
-### 2.3 Contrast хувилбарууд (жижиг текстэд, WCAG AA ≥ 4.5:1)
+`src/__tests__/a11y.test.ts` хоёр scheme-д шалгана: бүх `*Text` + `text`/`secondary`/`placeholder` нь `background`,
+`surface` дээр ≥ 4.5:1; товч (`onPrimary`/`primaryAction`, `onAccent`/`accent`, `onXp`, `onSuccess`) ≥ 4.5:1;
+soft banner-ууд ≥ 4.5:1; `borderStrong`, `primary`, `xpBar` (track дээр), `focusRing` ≥ 3:1; `streak` ≥ 4.5:1;
+light/dark түлхүүр ижил; 8 дадлын өнгө бүгд.
+Мөн `USAGE_PAIRS` — компонентуудын **бодит** fg/bg хосууд (badge `onError`/`errorFill`, pending-sync icon
+`warningText`/`surface`, SyncCard, SyncBanner, FormError, InlineError, Button variant, Segmented, ProgressBar г.м.):
+текст ≥ 4.5:1, icon/цэг/хүрээ ≥ 3:1. Компонент шинэ хос хэрэглэвэл энд мөр нэмнэ.
 
-Палитрын өнгө (fill, icon, progress)-ийг жижиг **текстэд** шууд хэрэглэхгүй, оронд нь:
+### 2.4 Дадлын өнгө (`habitColor`)
 
-| Текстийн токен | Hex | Аль өнгийг орлох вэ |
-|---|---|---|
-| `primaryText` | `#5249D8` | `primary` (ghost товч, сонгосон Segmented, info banner) |
-| `purpleText` | `#5B54D6` | `purple` (AI текст) |
-| `warningText` | `#8A5A00` | `warning`/`accent` (офлайн banner, CONFLICT шошго) |
-| `successText` | `#15803D` | `success` |
-| `errorText` | `#B91C1C` | `error` (талбарын алдаа, FormError, danger товч) |
+Backend `HABIT_COLORS` / DB `Habit.color` нь **өнгөний түлхүүр** хэвээр (migration, API өөрчлөлтгүй). App
+дэлгэцэнд бараан болгосон өнгө рүү map хийнэ (жижиг/том үсэг хамаарахгүй, мэдэгдэхгүй утга → slate).
 
-ARCHITECTURE §12-ийн тэмдэглэл: Primary дээрх цагаан текст 4.3:1 (том/тод товчны 3:1 шаардлагыг хангана);
-Accent дээрх бараан текст 8.8:1; #8B85FF жижиг текстэд зөвхөн ~3:1 тул текстэд `purpleText` хэрэглэнэ.
+| Хадгалсан (key) | `fill` (2 scheme) | Light `tint` / `ink` | Dark `tint` / `ink` |
+|---|---|---|---|
+| `#F97316` orange | `#C45305` | `#F6E3D7` / `#AB4804` | `#4E2C16` / `#FFF` |
+| `#22C55E` green | `#178741` | `#DAECE1` / `#147639` | `#1A3C28` / `#FFF` |
+| `#3B82F6` blue | `#1C6EF5` | `#DBE8FD` / `#0A5CE3` | `#1C355E` / `#FFF` |
+| `#8B5CF6` violet | `#8554F6` | `#EBE4FE` / `#743CF5` | `#3C2D5F` / `#FFF` |
+| `#EC4899` pink | `#E1177B` | `#FADAEA` / `#BF1368` | `#571A3A` / `#FFF` |
+| `#F59E0B` amber | `#A46907` | `#F0E7D7` / `#905C06` | `#453317` / `#FFF` |
+| `#14B8A6` teal | `#0E8478` | `#D8EBE9` / `#0C7369` | `#183B39` / `#FFF` |
+| `#64748B` slate | `#64748B` | `#E6E9EC` / `#5A687D` | `#32363F` / `#FFF` |
+
+`onFill` үргэлж `#FFFFFF` (≥ 4.5:1). HabitForm-ийн өнгө сонгогч backend утгыг илгээсээр байна; swatch-ийг шилжилтийн үеэр `fill`-ээр зурна (одоо хуучин hex-ээр).
 
 ---
 
-## 3. Typography (`typography`, `fonts`)
+## 3. Typography (`typography`, `fontWeights`)
 
-Фонт: **Nunito** (`@expo-google-fonts/nunito`) — `Nunito_400Regular`, `_600SemiBold`, `_700Bold`, `_800ExtraBold`.
-Line height нь Ө, Ү, Ё зэрэг кирилл үсгийн тэмдэгтэд зориулж өргөн.
+Фонт: **system stack** (iOS SF Pro, Android Roboto) — font файл ачаалахгүй, Ө/Ү/Ё бүрэн дэмжинэ.
+`fontFamily` бичихгүй; зөвхөн `fontWeight` (`fontWeights.regular|semibold|bold|extrabold` = 400/600/700/800).
+Line height нь кирилл диакритикт зориулж өргөн.
 
-| Variant | Фонт | Size / lineHeight | Хэрэглээ | Header role |
+| Variant | Weight | Size / lineHeight | Хэрэглээ | Header role |
 |---|---|---|---|---|
-| `display` | ExtraBold | 32 / 40 | Том тоо, hero | ✅ |
-| `title` | ExtraBold | 24 / 32 | Дэлгэцийн гарчиг | ✅ |
-| `heading` | Bold | 18 / 26 | Хэсгийн гарчиг, sheet title | ✅ |
-| `body` | Regular | 16 / 24 | Үндсэн текст (default) | |
-| `bodyStrong` | SemiBold | 16 / 24 | Онцолсон текст | |
-| `caption` | SemiBold | 13 / 18 | Тайлбар, hint, алдаа | |
-| `label` | Bold | 14 / 20 | Талбарын шошго, товч (товчонд 16 болгон томруулна) | |
+| `display` | 800 | 32 / 40 | Том тоо, hero | ✅ |
+| `title` | 800 | 24 / 32 | Дэлгэцийн гарчиг | ✅ |
+| `heading` | 700 | 18 / 26 | Хэсгийн гарчиг, sheet title | ✅ |
+| `body` | 400 | 16 / 24 | Үндсэн текст (default) | |
+| `bodyStrong` | 600 | 16 / 24 | Мөрийн гарчиг | |
+| `caption` | 600 | 13 / 18 | Тайлбар, hint, алдаа | |
+| `label` | 700 | 14 / 20 | Талбарын шошго, товч (товчонд 16) | |
 
-Текстийг **үргэлж `AppText`**-ээр харуулна (§6.1): font scaling асаалттай, дээд хязгаар 1.6×.
+Tab label: 12 / 700. Текстийг **үргэлж `AppText`**-ээр харуулна (§6.1): font scaling асаалттай, дээд хязгаар 1.6×.
+`@expo-google-fonts/nunito` package.json-д үлдсэн (хасах = dependency өөрчлөлт, зөвшөөрөл хэрэгтэй), код ашиглахгүй.
 
 ---
 
@@ -102,7 +207,8 @@ Line height нь Ө, Ү, Ё зэрэг кирилл үсгийн тэмдэгт�
 Түгээмэл хэрэглээ: дэлгэцийн хажуугийн padding `lg`; Card `radius.lg` + `padding lg`; товч/талбар `radius.md`;
 BottomSheet дээд булан `radius.xl`.
 
-`shadow.card`: `#25243A`, opacity 0.06, radius 16, offset (0, 6), Android `elevation: 2`.
+Сүүдэр: `useTheme().shadow.card` — light: `#000`, opacity 0.06, radius 14, offset (0, 4), Android `elevation: 2`;
+dark: сүүдэргүй. (Статик `shadow.card` deprecated.)
 
 `motion` (ms, UX spec-ээс): `tab` 220 · `modal` 200 · `press` 120 · `stateChange` 250.
 
@@ -137,7 +243,7 @@ BottomSheet дээд булан `radius.xl`.
 Import: `@/components/ui/<Name>` (barrel файл байхгүй).
 
 ### 6.1 `AppText`
-Props: `TextProps` + `variant?: TypographyVariant` (default `body`), `color?: string` (default `colors.text`),
+Props: `TextProps` + `variant?: TypographyVariant` (default `body`), `color?: string` (default `useTheme().colors.text`),
 `align?: 'left'|'center'|'right'`, `maxFontSizeMultiplier` (default 1.6). Гарчгийн variant → header role.
 ```tsx
 <AppText variant="caption" color={colors.secondary}>Өнөөдөр 3 дадал</AppText>
@@ -212,7 +318,12 @@ sheet, `maxHeight 90%`, доод safe-area padding. Гар нээгдэхэд `K
 iOS `padding`, Android `height` (Android edge-to-edge тул `adjustResize` цонхыг багасгахгүй).
 
 ### 6.15 `BackHeader`
-Props: `title?`, `variant?: 'back'|'close'`, `right?`. 44×44 дугуй товч (`router.back()`), label "Буцах"/"Хаах".
+Props: `title?`, `variant?: 'back'|'close'`, `right?`. 44×44 дугуй товч (`router.back()`; түүхгүй бол
+`router.replace('/')`), label "Буцах"/"Хаах".
+
+### 6.15a `EntryRow`
+Props: `icon`, `title`, `subtitle?`, `onPress`. Өөр дэлгэц нээх мөр (icon bubble `rewardSoft`, chevron), ≥ 64pt.
+Pet tab (Даалгавар, Шагнал) ба Профайл tab (Ахиц ба амжилт, Шагнал)-д.
 
 ### 6.16 `Avatar`, `AvatarPicker`
 - `Avatar`: `avatarKey`, `photoUrl?`, `size?` (48), `kind?: 'user'|'family'`, `background?`. Зураг байвал
@@ -266,8 +377,7 @@ SyncBanner FadeIn 200 / FadeOut 160.
 ## 9. Үл хамаарах зүйлс (шууд hex)
 
 - `features/pets/animation/art.tsx` — pet-ийн дүрслэлийн өнгө (палитр хэвээр гэж §12-т заасан). FH-AI-Game.
-- `app/pet.tsx` — арчилгааны товчны өнгө, rarity өнгө (FH-AI-Game).
-- `components/ui/TextField.tsx` — `placeholderTextColor="#A3AEC0"` (доорх асуултыг үз).
+- `app/(tabs)/pet.tsx` — арчилгааны товчны өнгө, rarity өнгө (FH-AI-Game; theme шилжилтэд токен руу).
 
 ---
 
@@ -278,8 +388,7 @@ SyncBanner FadeIn 200 / FadeOut 160.
    (эзэмшигчийн шийдвэр) #6C63FF палитр, quest-д **Accent #FFB84D**, purple-ыг **AI**-д ашиглана. Spec-ийг шинэчлэх эсэх — FH-Manager.
 2. **ARCHITECTURE §7.12** нь #F97316 / `primaryText #C2410C` гэсэн хуучин шийдвэрийг "ШИЙДСЭН" гэж харуулсаар;
    §12 үүнийг орлосон гэж бичсэн ч §7.12-д тэмдэглэгээ алга.
-3. **`TextField` placeholder** шууд hex `#A3AEC0` (токен биш). Цагаан дэвсгэр дээр contrast ойролцоогоор 2.2:1 —
-   placeholder-т WCAG заавал биш ч уншихад бүдэг. `colors.placeholder` токен нэмэх эсэх.
+3. ~~`TextField` placeholder шууд hex~~ — шийдсэн: `colors.placeholder` (5.7:1 / 7.0:1).
 4. **`AnimatedNumber`** Reduce Motion-ийг зөвхөн системээс (`AccessibilityInfo.isReduceMotionEnabled`) шалгадаг —
    апп доторх `'reduce'` тохиргоог тооцохгүй (JS анимац тул `ReducedMotionConfig` нөлөөлөхгүй). `useReduceMotion()`
    руу шилжүүлэх нь зүйтэй.
@@ -287,4 +396,4 @@ SyncBanner FadeIn 200 / FadeOut 160.
    Монгол нэр хэрэгтэй.
 6. **`app/ai/coach.tsx:234`** `KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}` —
    Android дээр гар оруулгыг дээш өргөхгүй. Файл FH-AI-Game-ийнх тул `'height'` болгох саналыг FH-Manager-т дамжуулсан.
-7. Dark mode байхгүй (`userInterfaceStyle: "light"`). Spec-д шаардлага бий эсэх тодорхойгүй.
+7. ~~Dark mode байхгүй~~ — хэрэгжсэн (Variant C, §0). Шилжээгүй дэлгэцүүд dark-д статик цайвар өнгөтэй хэвээр.

@@ -11,10 +11,11 @@ import { TextField } from '@/components/ui/TextField';
 import { useJoinFamily } from '@/features/family/api';
 import { formatInviteCode, JoinFamilyInput, joinFamilySchema } from '@/features/family/schemas';
 import { errorMessage } from '@/services/api/errors';
-import { colors, fonts } from '@/theme';
+import { fontWeights, useTheme } from '@/theme';
 
 export default function JoinFamilyScreen() {
   const join = useJoinFamily();
+  const { colors } = useTheme();
   const { control, handleSubmit, formState } = useForm<JoinFamilyInput, unknown, { code: string }>({
     resolver: zodResolver(joinFamilySchema),
     defaultValues: { code: '' },
@@ -64,5 +65,5 @@ export default function JoinFamilyScreen() {
 }
 
 const styles = StyleSheet.create({
-  code: { fontFamily: fonts.extrabold, fontSize: 22, letterSpacing: 2 },
+  code: { fontWeight: fontWeights.extrabold, fontSize: 22, letterSpacing: 2 },
 });

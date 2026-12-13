@@ -1,10 +1,12 @@
 import { StyleSheet, View } from 'react-native';
 import { AlertCircle } from 'lucide-react-native';
-import { colors, radius, spacing } from '@/theme';
+import { makeStyles, radius, spacing, useTheme } from '@/theme';
 import { AppText } from './AppText';
 
 /** Inline banner for request-level errors (e.g. wrong password, network down). */
 export function FormError({ message }: { message?: string | null }) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   if (!message) return null;
   return (
     <View style={styles.banner} accessibilityRole="alert" accessibilityLiveRegion="assertive">
@@ -16,14 +18,16 @@ export function FormError({ message }: { message?: string | null }) {
   );
 }
 
-const styles = StyleSheet.create({
-  banner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-    backgroundColor: colors.errorSoft,
-    borderRadius: radius.md,
-    padding: spacing.sm,
-  },
-  text: { flex: 1 },
-});
+const useStyles = makeStyles((c) =>
+  StyleSheet.create({
+    banner: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.xs,
+      backgroundColor: c.errorSoft,
+      borderRadius: radius.md,
+      padding: spacing.sm,
+    },
+    text: { flex: 1 },
+  }),
+);

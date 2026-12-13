@@ -6,12 +6,12 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
-import { colors } from '@/theme';
+import { makeStyles, useTheme } from '@/theme';
 
 /** Animated horizontal progress (0–1). Animation is skipped under Reduced Motion. */
 export function ProgressBar({
   progress,
-  color = colors.primary,
+  color,
   height = 10,
   accessibilityLabel,
 }: {
@@ -20,6 +20,8 @@ export function ProgressBar({
   height?: number;
   accessibilityLabel?: string;
 }) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   // NaN/Infinity (e.g. a 0 / 0 ratio) would break the width style: treat it as empty.
   const clamped = Number.isFinite(progress) ? Math.max(0, Math.min(1, progress)) : 0;
   const value = useSharedValue(0);
@@ -38,13 +40,19 @@ export function ProgressBar({
       accessibilityValue={{ min: 0, max: 100, now: Math.round(clamped * 100) }}
     >
       <Animated.View
-        style={[styles.fill, { backgroundColor: color, borderRadius: height / 2 }, fillStyle]}
+        style={[
+          styles.fill,
+          { backgroundColor: color ?? colors.primary, borderRadius: height / 2 },
+          fillStyle,
+        ]}
       />
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  track: { backgroundColor: colors.surfaceMuted, overflow: 'hidden', width: '100%' },
-  fill: { height: '100%' },
-});
+const useStyles = makeStyles((c) =>
+  StyleSheet.create({
+    track: { backgroundColor: c.surfaceMuted, overflow: 'hidden', width: '100%' },
+    fill: { height: '100%' },
+  }),
+);

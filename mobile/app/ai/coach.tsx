@@ -31,7 +31,7 @@ import { AIThinkingIndicator } from '@/features/ai/components/AIThinkingIndicato
 import { PlannerTab } from '@/features/ai/components/PlannerTab';
 import { describeSchedule } from '@/features/habits/constants';
 import { errorMessage } from '@/services/api/errors';
-import { colors, radius, spacing } from '@/theme';
+import { makeStyles, radius, spacing, useTheme } from '@/theme';
 import type { AIMessage, AIRecommendation, AIStatus } from '@/types/api';
 
 type Tab = 'ideas' | 'plan' | 'chat';
@@ -44,6 +44,8 @@ const DISABLED_TEXT: Record<NonNullable<AIStatus['reason']>, string> = {
 
 /** AI Habit Coach: goal → up to 3 proposals (accept = real habit), plus a coach chat. */
 export default function AICoachScreen() {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const status = useAIStatus();
   const [tab, setTab] = useState<Tab>('ideas');
 
@@ -97,6 +99,8 @@ export default function AICoachScreen() {
 }
 
 function IdeasTab() {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const pending = usePendingRecommendations();
   const recommend = useRecommend();
   const accept = useAcceptRecommendation();
@@ -108,7 +112,8 @@ function IdeasTab() {
   const ask = () => {
     const text = goal.trim();
     if (!text) return;
-    if (requestKey.current?.goal !== text) requestKey.current = { goal: text, key: newRequestKey() };
+    if (requestKey.current?.goal !== text)
+      requestKey.current = { goal: text, key: newRequestKey() };
     recommend.mutate(
       { goal: text, idempotencyKey: requestKey.current.key },
       { onSuccess: () => void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success) },
@@ -174,7 +179,10 @@ function IdeasTab() {
         pending.isPending ? (
           <ListSkeleton rows={2} trailing={false} />
         ) : pending.isError ? (
-          <InlineError message={errorMessage(pending.error)} onRetry={() => void pending.refetch()} />
+          <InlineError
+            message={errorMessage(pending.error)}
+            onRetry={() => void pending.refetch()}
+          />
         ) : (
           <AppText color={colors.secondary} align="center">
             Зорилгоо бичээд санал аваарай ✨
@@ -199,6 +207,8 @@ function IdeasTab() {
 }
 
 function ChatTab() {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const conversations = useConversations();
   const [selected, setSelected] = useState<string | null | undefined>(undefined);
   // Default to the latest conversation until the user starts a new one.
@@ -214,7 +224,8 @@ function ChatTab() {
   const submit = () => {
     const message = text.trim();
     if (!message) return;
-    if (pendingKey.current?.text !== message) pendingKey.current = { text: message, key: newRequestKey() };
+    if (pendingKey.current?.text !== message)
+      pendingKey.current = { text: message, key: newRequestKey() };
     send.mutate(
       { conversationId: conversationId ?? undefined, message, clientKey: pendingKey.current.key },
       {
@@ -297,45 +308,47 @@ function ChatTab() {
           accessibilityLabel="Илгээх"
           style={[styles.send, (!text.trim() || send.isPending) && styles.sendDisabled]}
         >
-          <Send size={20} color={colors.white} />
+          <Send size={20} color={colors.onPrimary} />
         </PressableScale>
       </View>
     </KeyboardAvoidingView>
   );
 }
 
-const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.background },
-  header: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm },
-  pad: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, gap: spacing.xs },
-  flex: { flex: 1 },
-  list: { padding: spacing.lg, gap: spacing.md },
-  ask: { gap: spacing.sm, marginBottom: spacing.sm },
-  chat: { padding: spacing.lg, gap: spacing.sm, flexGrow: 1 },
-  footer: { gap: spacing.xs },
-  newChat: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-    alignSelf: 'center',
-    minHeight: 44,
-    paddingHorizontal: spacing.md,
-    borderRadius: radius.pill,
-    backgroundColor: colors.purpleSoft,
-  },
-  composer: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    gap: spacing.sm,
-    paddingHorizontal: spacing.lg,
-  },
-  send: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.purpleText,
-  },
-  sendDisabled: { opacity: 0.5 },
-});
+const useStyles = makeStyles((colors) =>
+  StyleSheet.create({
+    safe: { flex: 1, backgroundColor: colors.background },
+    header: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm },
+    pad: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, gap: spacing.xs },
+    flex: { flex: 1 },
+    list: { padding: spacing.lg, gap: spacing.md },
+    ask: { gap: spacing.sm, marginBottom: spacing.sm },
+    chat: { padding: spacing.lg, gap: spacing.sm, flexGrow: 1 },
+    footer: { gap: spacing.xs },
+    newChat: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.xs,
+      alignSelf: 'center',
+      minHeight: 44,
+      paddingHorizontal: spacing.md,
+      borderRadius: radius.pill,
+      backgroundColor: colors.purpleSoft,
+    },
+    composer: {
+      flexDirection: 'row',
+      alignItems: 'flex-end',
+      gap: spacing.sm,
+      paddingHorizontal: spacing.lg,
+    },
+    send: {
+      width: 52,
+      height: 52,
+      borderRadius: 26,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: colors.primaryAction,
+    },
+    sendDisabled: { opacity: 0.5 },
+  }),
+);

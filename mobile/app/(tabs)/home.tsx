@@ -25,7 +25,7 @@ import { BellButton } from '@/features/notifications/components/BellButton';
 import { AICoachEntry } from '@/features/ai/components/AICoachEntry';
 import { useRefreshOnFocus } from '@/hooks/useRefreshOnFocus';
 import { errorMessage } from '@/services/api/errors';
-import { colors, radius, spacing } from '@/theme';
+import { makeStyles, radius, spacing, useTheme } from '@/theme';
 import { formatLongDate, greeting } from '@/utils/date';
 
 export default function HomeScreen() {
@@ -35,6 +35,8 @@ export default function HomeScreen() {
   const xp = useMyGamification();
   const pet = usePet();
   const quests = useQuests();
+  const { colors } = useTheme();
+  const styles = useStyles();
   useRefreshOnFocus([
     me.refetch,
     family.refetch,
@@ -106,8 +108,8 @@ export default function HomeScreen() {
           <Card>
             <View style={styles.levelRow}>
               <View style={styles.levelBadge}>
-                <Sparkles size={18} color={colors.white} />
-                <AppText variant="label" color={colors.white}>
+                <Sparkles size={18} color={colors.onXp} />
+                <AppText variant="label" color={colors.onXp}>
                   {g.level}-р түвшин
                 </AppText>
               </View>
@@ -232,33 +234,35 @@ export default function HomeScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  headerRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  headerText: { flex: 1, gap: 2 },
-  levelRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  xpTotal: { flexDirection: 'row', alignItems: 'center', gap: spacing.xxs },
-  levelBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xxs,
-    backgroundColor: colors.primary,
-    borderRadius: radius.pill,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xxs,
-  },
-  familyCard: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  section: { gap: spacing.sm },
-  sectionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  familyText: { flex: 1, gap: 2 },
-  cta: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    borderRadius: radius.lg,
-    borderWidth: 1.5,
-    borderStyle: 'dashed',
-    borderColor: colors.primary,
-    backgroundColor: colors.primarySoft,
-    padding: spacing.lg,
-  },
-});
+const useStyles = makeStyles((c) =>
+  StyleSheet.create({
+    headerRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+    headerText: { flex: 1, gap: 2 },
+    levelRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+    xpTotal: { flexDirection: 'row', alignItems: 'center', gap: spacing.xxs },
+    levelBadge: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.xxs,
+      backgroundColor: c.xp,
+      borderRadius: radius.pill,
+      paddingHorizontal: spacing.sm,
+      paddingVertical: spacing.xxs,
+    },
+    familyCard: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+    section: { gap: spacing.sm },
+    sectionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+    familyText: { flex: 1, gap: 2 },
+    cta: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.md,
+      borderRadius: radius.lg,
+      borderWidth: 1.5,
+      borderStyle: 'dashed',
+      borderColor: c.primary,
+      backgroundColor: c.primarySoft,
+      padding: spacing.lg,
+    },
+  }),
+);

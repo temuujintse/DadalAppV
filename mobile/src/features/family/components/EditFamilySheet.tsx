@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/Button';
 import { FormError } from '@/components/ui/FormError';
 import { TextField } from '@/components/ui/TextField';
 import { errorMessage } from '@/services/api/errors';
-import { colors, spacing } from '@/theme';
+import { spacing, useTheme } from '@/theme';
 import type { Family } from '@/types/api';
 import { useUpdateFamily } from '../api';
 import { createFamilySchema } from '../schemas';
@@ -27,6 +27,7 @@ export function EditFamilySheet({
   visible: boolean;
   onClose: () => void;
 }) {
+  const { colors } = useTheme();
   const update = useUpdateFamily();
   const initial = {
     name: family.name,
@@ -89,7 +90,7 @@ export function EditFamilySheet({
             <Switch
               value={field.value}
               onValueChange={field.onChange}
-              trackColor={{ true: colors.primary, false: colors.border }}
+              trackColor={{ true: colors.primary, false: colors.borderStrong }}
               accessibilityLabel="Тэргүүлэгчдийн жагсаалт харуулах"
             />
           )}

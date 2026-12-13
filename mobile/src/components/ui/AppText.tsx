@@ -1,5 +1,5 @@
 import { Text, TextProps } from 'react-native';
-import { colors, typography, TypographyVariant } from '@/theme';
+import { typography, TypographyVariant, useTheme } from '@/theme';
 
 export interface AppTextProps extends TextProps {
   variant?: TypographyVariant;
@@ -16,19 +16,25 @@ const HEADER_VARIANTS = new Set<TypographyVariant>(['display', 'title', 'heading
  */
 export function AppText({
   variant = 'body',
-  color = colors.text,
+  color,
   align,
   style,
   maxFontSizeMultiplier = 1.6,
   accessibilityRole,
   ...rest
 }: AppTextProps) {
+  const { colors } = useTheme();
   return (
     <Text
       {...rest}
       accessibilityRole={accessibilityRole ?? (HEADER_VARIANTS.has(variant) ? 'header' : undefined)}
       maxFontSizeMultiplier={maxFontSizeMultiplier}
-      style={[typography[variant], { color }, align ? { textAlign: align } : null, style]}
+      style={[
+        typography[variant],
+        { color: color ?? colors.text },
+        align ? { textAlign: align } : null,
+        style,
+      ]}
     />
   );
 }

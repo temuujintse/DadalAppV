@@ -4,7 +4,7 @@ import { CloudUpload, Users } from 'lucide-react-native';
 import { AppText } from '@/components/ui/AppText';
 import { PressableScale } from '@/components/ui/PressableScale';
 import { errorMessage } from '@/services/api/errors';
-import { colors, radius, spacing } from '@/theme';
+import { makeStyles, radius, spacing, useTheme } from '@/theme';
 import type { Habit } from '@/types/api';
 import { newIdempotencyKey, useCompleteHabit, useUndoCompletion } from '../api';
 import { DIFFICULTY } from '../constants';
@@ -14,6 +14,8 @@ import { StreakBadge } from './StreakBadge';
 
 /** Compact habit row: icon · title · one meta line · completion toggle. */
 export function HabitCard({ habit }: { habit: Habit }) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const complete = useCompleteHabit();
   const undo = useUndoCompletion();
   const { today } = habit;
@@ -73,7 +75,7 @@ export function HabitCard({ habit }: { habit: Habit }) {
         </AppText>
         <View style={styles.metaRow}>
           <StreakBadge days={habit.streak.current} />
-          {habit.pendingSync ? <CloudUpload size={14} color={colors.warning} /> : null}
+          {habit.pendingSync ? <CloudUpload size={14} color={colors.warningText} /> : null}
           {habit.type === 'FAMILY' ? <Users size={14} color={colors.secondary} /> : null}
           <AppText variant="caption" color={colors.secondary} numberOfLines={1} style={styles.meta}>
             {meta.join(' · ')}
@@ -97,18 +99,20 @@ export function HabitCard({ habit }: { habit: Habit }) {
   );
 }
 
-const styles = StyleSheet.create({
-  card: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    padding: spacing.md,
-  },
-  cardDone: { opacity: 0.85 },
-  text: { flex: 1, gap: spacing.xxs },
-  titleDone: { color: colors.secondary },
-  metaRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-  meta: { flex: 1 },
-});
+const useStyles = makeStyles((c) =>
+  StyleSheet.create({
+    card: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.md,
+      backgroundColor: c.surface,
+      borderRadius: radius.lg,
+      padding: spacing.md,
+    },
+    cardDone: { opacity: 0.85 },
+    text: { flex: 1, gap: spacing.xxs },
+    titleDone: { color: c.secondary },
+    metaRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+    meta: { flex: 1 },
+  }),
+);

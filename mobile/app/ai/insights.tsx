@@ -11,7 +11,7 @@ import { ListSkeleton } from '@/components/ui/Skeleton';
 import { InlineError } from '@/components/ui/StateViews';
 import { useAnalytics } from '@/features/ai/api';
 import { errorMessage } from '@/services/api/errors';
-import { colors, radius, spacing } from '@/theme';
+import { makeStyles, radius, spacing, useTheme } from '@/theme';
 import type { AIAnalytics } from '@/types/api';
 
 const WEEKDAYS = ['Ня', 'Да', 'Мя', 'Лх', 'Пү', 'Ба', 'Бя'];
@@ -49,6 +49,8 @@ export default function InsightsScreen() {
 }
 
 function Report({ data }: { data: AIAnalytics }) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const m = data.metrics;
   const up = m.rateChange >= 0;
   const max = Math.max(1, ...m.byWeekday);
@@ -61,21 +63,34 @@ function Report({ data }: { data: AIAnalytics }) {
         <View style={styles.big}>
           <AppText variant="display">{m.completionRate}%</AppText>
           <View style={styles.change}>
-            {up ? <TrendingUp size={18} color={colors.successText} /> : <TrendingDown size={18} color={colors.errorText} />}
+            {up ? (
+              <TrendingUp size={18} color={colors.successText} />
+            ) : (
+              <TrendingDown size={18} color={colors.errorText} />
+            )}
             <AppText variant="label" color={up ? colors.successText : colors.errorText}>
               {up ? '+' : ''}
               {m.rateChange} оноо
             </AppText>
           </View>
         </View>
-        <ProgressBar progress={m.completionRate / 100} color={colors.success} accessibilityLabel={`Биелэлт ${m.completionRate}%`} />
+        <ProgressBar
+          progress={m.completionRate / 100}
+          color={colors.success}
+          accessibilityLabel={`Биелэлт ${m.completionRate}%`}
+        />
         <AppText variant="caption" color={colors.secondary}>
-          {m.completed} / {m.scheduled} төлөвлөсөн удаа биелсэн · Өмнөх үе {m.previous.completionRate}%
+          {m.completed} / {m.scheduled} төлөвлөсөн удаа биелсэн · Өмнөх үе{' '}
+          {m.previous.completionRate}%
         </AppText>
       </Card>
 
       <View style={styles.row}>
-        <Stat label="Хамгийн сайн" value={m.bestHabit?.title ?? '—'} sub={m.bestHabit ? `${m.bestHabit.completionRate}%` : ''} />
+        <Stat
+          label="Хамгийн сайн"
+          value={m.bestHabit?.title ?? '—'}
+          sub={m.bestHabit ? `${m.bestHabit.completionRate}%` : ''}
+        />
         <Stat
           label="Анхаарах"
           value={m.leastConsistentHabit?.title ?? '—'}
@@ -85,7 +100,11 @@ function Report({ data }: { data: AIAnalytics }) {
 
       <Card>
         <AppText variant="label">Гарагаар</AppText>
-        <View style={styles.bars} accessible accessibilityLabel={ORDER.map((d) => `${WEEKDAYS[d]} ${m.byWeekday[d]}`).join(', ')}>
+        <View
+          style={styles.bars}
+          accessible
+          accessibilityLabel={ORDER.map((d) => `${WEEKDAYS[d]} ${m.byWeekday[d]}`).join(', ')}
+        >
           {ORDER.map((d) => (
             <View key={d} style={styles.barCol}>
               <View style={styles.barTrack}>
@@ -145,6 +164,8 @@ function Report({ data }: { data: AIAnalytics }) {
 }
 
 function Stat({ label, value, sub }: { label: string; value: string; sub: string }) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   return (
     <Card style={styles.stat}>
       <AppText variant="caption" color={colors.secondary}>
@@ -162,17 +183,31 @@ function Stat({ label, value, sub }: { label: string; value: string; sub: string
   );
 }
 
-const styles = StyleSheet.create({
-  big: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' },
-  change: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingBottom: spacing.xs },
-  row: { flexDirection: 'row', gap: spacing.md },
-  stat: { flex: 1, gap: 2 },
-  bars: { flexDirection: 'row', justifyContent: 'space-between', height: 110, alignItems: 'flex-end' },
-  barCol: { alignItems: 'center', gap: 4, flex: 1 },
-  barTrack: { height: 84, width: 18, justifyContent: 'flex-end', borderRadius: radius.sm, backgroundColor: colors.surfaceMuted, overflow: 'hidden' },
-  bar: { width: '100%', backgroundColor: colors.primary, borderRadius: radius.sm },
-  ai: { backgroundColor: colors.purpleSoft },
-  aiHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-  tip: { flexDirection: 'row', gap: spacing.xs },
-  flex: { flex: 1 },
-});
+const useStyles = makeStyles((colors) =>
+  StyleSheet.create({
+    big: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' },
+    change: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingBottom: spacing.xs },
+    row: { flexDirection: 'row', gap: spacing.md },
+    stat: { flex: 1, gap: 2 },
+    bars: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      height: 110,
+      alignItems: 'flex-end',
+    },
+    barCol: { alignItems: 'center', gap: 4, flex: 1 },
+    barTrack: {
+      height: 84,
+      width: 18,
+      justifyContent: 'flex-end',
+      borderRadius: radius.sm,
+      backgroundColor: colors.surfaceMuted,
+      overflow: 'hidden',
+    },
+    bar: { width: '100%', backgroundColor: colors.primary, borderRadius: radius.sm },
+    ai: { backgroundColor: colors.purpleSoft },
+    aiHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+    tip: { flexDirection: 'row', gap: spacing.xs },
+    flex: { flex: 1 },
+  }),
+);

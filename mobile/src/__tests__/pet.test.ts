@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
-import { expressionFor } from '@/features/pets/animation/art';
+import { expressionFor, PALETTES, poseFor } from '@/features/pets/animation/art';
 import {
   baseState,
   emitPetEvent,
@@ -53,6 +53,29 @@ describe('pet expression & copy', () => {
     expect(expressionFor('HAPPY')).toMatchObject({ eyes: 'happy', mouth: 'open', blush: true });
     expect(expressionFor('EATING').mouth).toBe('chew');
     expect(expressionFor('SAD').mouth).toBe('frown');
+  });
+
+  it('gives every state a still pose (used under Reduce Motion)', () => {
+    expect(poseFor('IDLE')).toMatchObject({ ears: 0, headY: 0, slump: 1, glow: 0 });
+    // sad / tired: ears droop, head drops, body slumps — no glow
+    expect(poseFor('SAD').ears).toBeGreaterThan(20);
+    expect(poseFor('SAD').headY).toBeGreaterThan(0);
+    expect(poseFor('SAD').slump).toBeLessThan(1);
+    expect(poseFor('SLEEPING').ears).toBeGreaterThan(0);
+    // level-up and rewards glow
+    expect(poseFor('LEVEL_UP').glow).toBe(1);
+    expect(poseFor('CELEBRATE').glow).toBeGreaterThan(0);
+    expect(poseFor('UNLOCK').glow).toBeGreaterThan(0);
+    expect(poseFor('HAPPY').glow).toBe(0);
+  });
+
+  it('shades every species the same way (light, base, shade)', () => {
+    for (const p of Object.values(PALETTES)) {
+      expect(p.furLight).toMatch(/^#[0-9A-F]{6}$/i);
+      expect(p.furShade).toMatch(/^#[0-9A-F]{6}$/i);
+      expect(p.bellyShade).toMatch(/^#[0-9A-F]{6}$/i);
+      expect(p.rim).toMatch(/^#[0-9A-F]{6}$/i);
+    }
   });
 
   it('uses kind, non-blaming mood copy', () => {

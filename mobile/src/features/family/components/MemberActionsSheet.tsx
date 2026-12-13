@@ -4,7 +4,7 @@ import { Avatar } from '@/components/ui/Avatar';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { Button } from '@/components/ui/Button';
 import { errorMessage } from '@/services/api/errors';
-import { colors, spacing } from '@/theme';
+import { spacing, useTheme } from '@/theme';
 import type { FamilyMember, FamilyRole } from '@/types/api';
 import { useChangeRole, useRemoveMember, useTransferOwnership } from '../api';
 import { familyUi, ROLE_LABELS } from '../roles';
@@ -21,6 +21,7 @@ export function MemberActionsSheet({
   myRole: FamilyRole;
   onClose: () => void;
 }) {
+  const { colors } = useTheme();
   const changeRole = useChangeRole();
   const transfer = useTransferOwnership();
   const remove = useRemoveMember();

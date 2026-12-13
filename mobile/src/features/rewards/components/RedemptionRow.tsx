@@ -4,18 +4,21 @@ import { AppText } from '@/components/ui/AppText';
 import { Avatar } from '@/components/ui/Avatar';
 import { Button } from '@/components/ui/Button';
 import { errorMessage } from '@/services/api/errors';
-import { colors, radius, spacing } from '@/theme';
+import { ColorTokens, makeStyles, radius, spacing, useTheme } from '@/theme';
 import type { Redemption, RedemptionStatus } from '@/types/api';
 import { RedemptionAction, useRedemptionAction } from '../api';
 import { REWARD_ICONS } from '../icons';
 
-export const STATUS: Record<RedemptionStatus, { label: string; color: string }> = {
-  PENDING: { label: 'Хүлээгдэж байна', color: colors.warning },
-  APPROVED: { label: 'Зөвшөөрсөн', color: colors.success },
-  REDEEMED: { label: 'Олгосон', color: colors.success },
-  REJECTED: { label: 'Татгалзсан', color: colors.secondary },
-  CANCELLED: { label: 'Цуцалсан', color: colors.secondary },
-};
+/** Status label and its text colour (text tokens, ≥ 4.5:1 on `surface`). */
+export const redemptionStatus = (
+  c: ColorTokens,
+): Record<RedemptionStatus, { label: string; color: string }> => ({
+  PENDING: { label: 'Хүлээгдэж байна', color: c.warningText },
+  APPROVED: { label: 'Зөвшөөрсөн', color: c.successText },
+  REDEEMED: { label: 'Олгосон', color: c.successText },
+  REJECTED: { label: 'Татгалзсан', color: c.secondary },
+  CANCELLED: { label: 'Цуцалсан', color: c.secondary },
+});
 
 /** One reward request with the actions the server says the caller may take. */
 export function RedemptionRow({
@@ -25,9 +28,11 @@ export function RedemptionRow({
   item: Redemption;
   showRequester: boolean;
 }) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const action = useRedemptionAction();
   const Icon = REWARD_ICONS[item.reward.icon] ?? Gift;
-  const st = STATUS[item.status];
+  const st = redemptionStatus(colors)[item.status];
 
   const run = (a: RedemptionAction) =>
     action.mutate(
@@ -49,7 +54,7 @@ export function RedemptionRow({
     <View style={styles.row}>
       <View style={styles.top}>
         <View style={styles.icon}>
-          <Icon size={20} color={colors.purple} />
+          <Icon size={20} color={colors.rewardIcon} />
         </View>
         <View style={styles.flex}>
           <AppText variant="bodyStrong" numberOfLines={1}>
@@ -58,7 +63,11 @@ export function RedemptionRow({
           <View style={styles.meta}>
             {showRequester ? (
               <>
-                <Avatar avatarKey={item.requester.avatarKey} photoUrl={item.requester.photoUrl} size={18} />
+                <Avatar
+                  avatarKey={item.requester.avatarKey}
+                  photoUrl={item.requester.photoUrl}
+                  size={18}
+                />
                 <AppText variant="caption" color={colors.secondary}>
                   {item.requester.displayName} ·
                 </AppText>
@@ -108,23 +117,25 @@ export function RedemptionRow({
   );
 }
 
-const styles = StyleSheet.create({
-  row: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    padding: spacing.md,
-    gap: spacing.sm,
-  },
-  top: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  icon: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: colors.purpleSoft,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  flex: { flex: 1 },
-  meta: { flexDirection: 'row', alignItems: 'center', gap: spacing.xxs },
-  actions: { flexDirection: 'row', gap: spacing.xs },
-});
+const useStyles = makeStyles((colors) =>
+  StyleSheet.create({
+    row: {
+      backgroundColor: colors.surface,
+      borderRadius: radius.lg,
+      padding: spacing.md,
+      gap: spacing.sm,
+    },
+    top: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+    icon: {
+      width: 40,
+      height: 40,
+      borderRadius: 20,
+      backgroundColor: colors.rewardSoft,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    flex: { flex: 1 },
+    meta: { flexDirection: 'row', alignItems: 'center', gap: spacing.xxs },
+    actions: { flexDirection: 'row', gap: spacing.xs },
+  }),
+);

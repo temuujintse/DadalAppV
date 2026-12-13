@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 import { AppText } from '@/components/ui/AppText';
 import { PressableScale } from '@/components/ui/PressableScale';
-import { colors, radius, spacing } from '@/theme';
+import { makeStyles, radius, spacing, useTheme } from '@/theme';
 import { SCHEDULE_PRESETS, WEEKDAYS } from '../constants';
 
 export function WeekdayPicker({
@@ -13,6 +13,8 @@ export function WeekdayPicker({
   onChange: (days: number[]) => void;
   error?: string;
 }) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const selected = new Set(value);
   const toggle = (day: number) => {
     const next = new Set(selected);
@@ -53,7 +55,7 @@ export function WeekdayPicker({
               accessibilityLabel={w.long}
               style={[styles.day, on && styles.dayOn]}
             >
-              <AppText variant="label" color={on ? colors.white : colors.text}>
+              <AppText variant="label" color={on ? colors.onPrimary : colors.text}>
                 {w.short}
               </AppText>
             </PressableScale>
@@ -69,26 +71,28 @@ export function WeekdayPicker({
   );
 }
 
-const styles = StyleSheet.create({
-  container: { gap: spacing.sm },
-  presets: { flexDirection: 'row', gap: spacing.xs, flexWrap: 'wrap' },
-  preset: {
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xxs,
-    borderRadius: radius.pill,
-    backgroundColor: colors.surfaceMuted,
-  },
-  presetActive: { backgroundColor: colors.primarySoft },
-  days: { flexDirection: 'row', justifyContent: 'space-between' },
-  day: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.surface,
-    borderWidth: 1.5,
-    borderColor: colors.border,
-  },
-  dayOn: { backgroundColor: colors.primary, borderColor: colors.primary },
-});
+const useStyles = makeStyles((c) =>
+  StyleSheet.create({
+    container: { gap: spacing.sm },
+    presets: { flexDirection: 'row', gap: spacing.xs, flexWrap: 'wrap' },
+    preset: {
+      paddingHorizontal: spacing.sm,
+      paddingVertical: spacing.xxs,
+      borderRadius: radius.pill,
+      backgroundColor: c.surfaceMuted,
+    },
+    presetActive: { backgroundColor: c.primarySoft },
+    days: { flexDirection: 'row', justifyContent: 'space-between' },
+    day: {
+      width: 42,
+      height: 42,
+      borderRadius: 21,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: c.surface,
+      borderWidth: 1.5,
+      borderColor: c.borderStrong,
+    },
+    dayOn: { backgroundColor: c.primaryAction, borderColor: c.primaryAction },
+  }),
+);

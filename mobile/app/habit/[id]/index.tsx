@@ -27,7 +27,7 @@ import { StreakBadge } from '@/features/habits/components/StreakBadge';
 import { COMPLETION_MODE, describeSchedule, DIFFICULTY } from '@/features/habits/constants';
 import { useRefreshOnFocus } from '@/hooks/useRefreshOnFocus';
 import { errorMessage } from '@/services/api/errors';
-import { colors, radius, spacing } from '@/theme';
+import { makeStyles, radius, spacing, useTheme } from '@/theme';
 
 function shiftMonth(month: string, delta: number): string {
   const [y, m] = month.split('-').map(Number);
@@ -37,6 +37,8 @@ function shiftMonth(month: string, delta: number): string {
 
 export default function HabitDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const { colors } = useTheme();
+  const styles = useStyles();
   const habit = useHabit(id);
   const [month, setMonth] = useState<string | undefined>(undefined);
   const calendar = useHabitCalendar(id, month);
@@ -241,7 +243,10 @@ export default function HabitDetailScreen() {
             <View key={m.userId} style={styles.memberRow}>
               <Avatar avatarKey={m.avatarKey} photoUrl={m.photoUrl} size={32} />
               <AppText style={styles.flex}>{m.displayName}</AppText>
-              <AppText variant="caption" color={m.completed ? colors.successText : colors.secondary}>
+              <AppText
+                variant="caption"
+                color={m.completed ? colors.successText : colors.secondary}
+              >
                 {m.completed ? 'Биелүүлсэн ✓' : 'Хүлээгдэж байна'}
               </AppText>
             </View>
@@ -327,25 +332,27 @@ export default function HabitDetailScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  undo: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
-  hero: { alignItems: 'center', gap: spacing.xs },
-  badges: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: spacing.xs },
-  badge: {
-    backgroundColor: colors.surfaceMuted,
-    borderRadius: radius.pill,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 2,
-  },
-  todayCard: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  todayText: { flex: 1, gap: 2 },
-  statsRow: { flexDirection: 'row', gap: spacing.sm },
-  stat: { flex: 1, gap: spacing.xxs },
-  memberRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  flex: { flex: 1 },
-  monthHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  disabled: { opacity: 0.3 },
-  assignees: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  assignee: { flexDirection: 'row', alignItems: 'center', gap: spacing.xxs },
-  actions: { gap: spacing.sm },
-});
+const useStyles = makeStyles((c) =>
+  StyleSheet.create({
+    undo: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
+    hero: { alignItems: 'center', gap: spacing.xs },
+    badges: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: spacing.xs },
+    badge: {
+      backgroundColor: c.surfaceMuted,
+      borderRadius: radius.pill,
+      paddingHorizontal: spacing.sm,
+      paddingVertical: 2,
+    },
+    todayCard: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+    todayText: { flex: 1, gap: 2 },
+    statsRow: { flexDirection: 'row', gap: spacing.sm },
+    stat: { flex: 1, gap: spacing.xxs },
+    memberRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+    flex: { flex: 1 },
+    monthHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+    disabled: { opacity: 0.3 },
+    assignees: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+    assignee: { flexDirection: 'row', alignItems: 'center', gap: spacing.xxs },
+    actions: { gap: spacing.sm },
+  }),
+);

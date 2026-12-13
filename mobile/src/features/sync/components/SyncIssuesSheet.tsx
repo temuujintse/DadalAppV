@@ -4,17 +4,20 @@ import { AppText } from '@/components/ui/AppText';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { Button } from '@/components/ui/Button';
 import type { SyncIssue } from '@/services/offline/logic';
-import { colors, radius, spacing } from '@/theme';
+import { ColorTokens, makeStyles, radius, spacing, useTheme } from '@/theme';
 import { formatClock } from '@/utils/date';
 import { acknowledgeIssues, useSyncIssues } from '../api';
 
-const STATUS = {
-  CONFLICT: { label: 'Зөрчил', color: colors.warningText, bg: colors.warningSoft, Icon: AlertTriangle },
-  REJECTED: { label: 'Татгалзсан', color: colors.errorText, bg: colors.errorSoft, Icon: Ban },
-} as const;
+const statusMeta = (c: ColorTokens) =>
+  ({
+    CONFLICT: { label: 'Зөрчил', color: c.warningText, bg: c.warningSoft, Icon: AlertTriangle },
+    REJECTED: { label: 'Татгалзсан', color: c.errorText, bg: c.errorSoft, Icon: Ban },
+  }) as const;
 
 export function IssueRow({ issue }: { issue: SyncIssue }) {
-  const s = STATUS[issue.status];
+  const { colors } = useTheme();
+  const styles = useStyles();
+  const s = statusMeta(colors)[issue.status];
   return (
     <View style={styles.row} accessible accessibilityLabel={`${issue.label}. ${issue.message}`}>
       <View style={[styles.icon, { backgroundColor: s.bg }]}>
@@ -42,6 +45,8 @@ export function IssueRow({ issue }: { issue: SyncIssue }) {
 
 /** Explains why queued actions were not applied (the server's own message). */
 export function SyncIssuesSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const issues = useSyncIssues();
   const close = () => {
     acknowledgeIssues();
@@ -62,24 +67,26 @@ export function SyncIssuesSheet({ visible, onClose }: { visible: boolean; onClos
   );
 }
 
-const styles = StyleSheet.create({
-  list: { maxHeight: 360 },
-  listContent: { gap: spacing.sm },
-  row: {
-    flexDirection: 'row',
-    gap: spacing.sm,
-    backgroundColor: colors.surface,
-    borderRadius: radius.md,
-    padding: spacing.sm,
-  },
-  icon: {
-    width: 32,
-    height: 32,
-    borderRadius: radius.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  text: { flex: 1, gap: 2 },
-  titleRow: { flexDirection: 'row', justifyContent: 'space-between', gap: spacing.xs },
-  title: { flex: 1 },
-});
+const useStyles = makeStyles((c) =>
+  StyleSheet.create({
+    list: { maxHeight: 360 },
+    listContent: { gap: spacing.sm },
+    row: {
+      flexDirection: 'row',
+      gap: spacing.sm,
+      backgroundColor: c.surface,
+      borderRadius: radius.md,
+      padding: spacing.sm,
+    },
+    icon: {
+      width: 32,
+      height: 32,
+      borderRadius: radius.pill,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    text: { flex: 1, gap: 2 },
+    titleRow: { flexDirection: 'row', justifyContent: 'space-between', gap: spacing.xs },
+    title: { flex: 1 },
+  }),
+);

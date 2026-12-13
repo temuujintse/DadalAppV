@@ -13,7 +13,7 @@ import { Screen } from '@/components/ui/Screen';
 import { Segmented } from '@/components/ui/Segmented';
 import { TextField } from '@/components/ui/TextField';
 import { BackHeader } from '@/components/ui/BackHeader';
-import { colors, radius, spacing } from '@/theme';
+import { makeStyles, radius, spacing, useTheme } from '@/theme';
 import type { FamilyMember } from '@/types/api';
 import { COMPLETION_MODE, DIFFICULTY, HABIT_COLORS } from '../constants';
 import { HABIT_ICONS } from '../icons';
@@ -44,6 +44,8 @@ export function HabitForm({
   serverError,
   onSubmit,
 }: HabitFormProps) {
+  const { colors, habit } = useTheme();
+  const styles = useStyles();
   const { control, handleSubmit, formState, setValue } = useForm<HabitFormValues>({
     resolver: zodResolver(habitFormSchema),
     defaultValues: initialValues,
@@ -51,6 +53,7 @@ export function HabitForm({
   const type = useWatch({ control, name: 'type' });
   const color = useWatch({ control, name: 'color' });
   const startDate = useWatch({ control, name: 'startDate' });
+  const h = habit(color);
   const isCreate = mode === 'create';
   const errors = formState.errors;
 
@@ -117,10 +120,10 @@ export function HabitForm({
                     accessibilityLabel={key}
                     style={[
                       styles.iconCell,
-                      selected && { borderColor: color, backgroundColor: `${color}1A` },
+                      selected && { borderColor: h.fill, backgroundColor: h.tint },
                     ]}
                   >
-                    <Icon size={22} color={selected ? color : colors.secondary} />
+                    <Icon size={22} color={selected ? h.ink : colors.secondary} />
                   </PressableScale>
                 );
               })}
@@ -132,17 +135,17 @@ export function HabitForm({
           name="color"
           render={({ field }) => (
             <View style={styles.wrap} accessibilityRole="radiogroup">
-              {HABIT_COLORS.map((c) => (
+              {HABIT_COLORS.map((hex) => (
                 <PressableScale
-                  key={c}
-                  onPress={() => field.onChange(c)}
+                  key={hex}
+                  onPress={() => field.onChange(hex)}
                   accessibilityRole="radio"
-                  accessibilityState={{ selected: field.value === c }}
-                  accessibilityLabel={`Өнгө ${c}`}
-                  style={[styles.swatch, { backgroundColor: c }]}
+                  accessibilityState={{ selected: field.value === hex }}
+                  accessibilityLabel={`Өнгө ${hex}`}
+                  style={[styles.swatch, { backgroundColor: habit(hex).fill }]}
                 >
-                  {field.value === c ? (
-                    <Check size={18} color={colors.white} strokeWidth={3} />
+                  {field.value === hex ? (
+                    <Check size={18} color={habit(hex).onFill} strokeWidth={3} />
                   ) : null}
                 </PressableScale>
               ))}
@@ -332,6 +335,7 @@ export function HabitForm({
 }
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  const styles = useStyles();
   return (
     <View style={styles.section}>
       <AppText variant="label">{title}</AppText>
@@ -340,38 +344,40 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
-const styles = StyleSheet.create({
-  multiline: { minHeight: 72, textAlignVertical: 'top' },
-  section: { gap: spacing.sm },
-  wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
-  iconCell: {
-    width: 46,
-    height: 46,
-    borderRadius: radius.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.surface,
-    borderWidth: 1.5,
-    borderColor: colors.border,
-  },
-  swatch: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  memberChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-    paddingLeft: spacing.xxs,
-    paddingRight: spacing.sm,
-    paddingVertical: spacing.xxs,
-    borderRadius: radius.pill,
-    borderWidth: 1.5,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-  },
-  memberChipOn: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
-});
+const useStyles = makeStyles((c) =>
+  StyleSheet.create({
+    multiline: { minHeight: 72, textAlignVertical: 'top' },
+    section: { gap: spacing.sm },
+    wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
+    iconCell: {
+      width: 46,
+      height: 46,
+      borderRadius: radius.md,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: c.surface,
+      borderWidth: 1.5,
+      borderColor: c.borderStrong,
+    },
+    swatch: {
+      width: 36,
+      height: 36,
+      borderRadius: 18,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    memberChip: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.xs,
+      paddingLeft: spacing.xxs,
+      paddingRight: spacing.sm,
+      paddingVertical: spacing.xxs,
+      borderRadius: radius.pill,
+      borderWidth: 1.5,
+      borderColor: c.borderStrong,
+      backgroundColor: c.surface,
+    },
+    memberChipOn: { borderColor: c.primary, backgroundColor: c.primarySoft },
+  }),
+);

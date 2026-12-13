@@ -10,9 +10,10 @@ import Animated, {
 } from 'react-native-reanimated';
 import { AppText } from '@/components/ui/AppText';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
-import { colors, radius, spacing } from '@/theme';
+import { makeStyles, radius, spacing, useTheme } from '@/theme';
 
 function Dot({ delay }: { delay: number }) {
+  const styles = useStyles();
   const reduce = useReduceMotion();
   const y = useSharedValue(0);
   useEffect(() => {
@@ -20,7 +21,10 @@ function Dot({ delay }: { delay: number }) {
     y.set(
       withDelay(
         delay,
-        withRepeat(withSequence(withTiming(-4, { duration: 250 }), withTiming(0, { duration: 250 })), -1),
+        withRepeat(
+          withSequence(withTiming(-4, { duration: 250 }), withTiming(0, { duration: 250 })),
+          -1,
+        ),
       ),
     );
   }, [delay, reduce, y]);
@@ -30,6 +34,8 @@ function Dot({ delay }: { delay: number }) {
 
 /** "AI is thinking" row (static dots under Reduce Motion). */
 export function AIThinkingIndicator({ label = 'AI бодож байна…' }: { label?: string }) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   return (
     <View style={styles.row} accessible accessibilityRole="progressbar" accessibilityLabel={label}>
       <View style={styles.dots}>
@@ -44,17 +50,19 @@ export function AIThinkingIndicator({ label = 'AI бодож байна…' }: {
   );
 }
 
-const styles = StyleSheet.create({
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    alignSelf: 'flex-start',
-    backgroundColor: colors.purpleSoft,
-    borderRadius: radius.pill,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs,
-  },
-  dots: { flexDirection: 'row', gap: 4 },
-  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.purple },
-});
+const useStyles = makeStyles((colors) =>
+  StyleSheet.create({
+    row: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
+      alignSelf: 'flex-start',
+      backgroundColor: colors.purpleSoft,
+      borderRadius: radius.pill,
+      paddingHorizontal: spacing.md,
+      paddingVertical: spacing.xs,
+    },
+    dots: { flexDirection: 'row', gap: 4 },
+    dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.purple },
+  }),
+);

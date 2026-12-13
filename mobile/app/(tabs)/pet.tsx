@@ -2,10 +2,22 @@ import * as Haptics from 'expo-haptics';
 import { useEffect, useRef, useState } from 'react';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
-import { Apple, Bath, Gamepad2, Hand, Heart, Lock, LucideIcon, Pencil } from 'lucide-react-native';
+import { router } from 'expo-router';
+import {
+  Apple,
+  Bath,
+  Gamepad2,
+  Gift,
+  Hand,
+  Heart,
+  Lock,
+  LucideIcon,
+  Pencil,
+  Target,
+} from 'lucide-react-native';
 import { AppText } from '@/components/ui/AppText';
-import { BackHeader } from '@/components/ui/BackHeader';
 import { Card } from '@/components/ui/Card';
+import { EntryRow } from '@/components/ui/EntryRow';
 import { PressableScale } from '@/components/ui/PressableScale';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { Screen } from '@/components/ui/Screen';
@@ -32,23 +44,24 @@ import { PetNameSheet } from '@/features/pets/components/PetNameSheet';
 import { useNow } from '@/hooks/useNow';
 import { useRefreshOnFocus } from '@/hooks/useRefreshOnFocus';
 import { ApiError, errorMessage } from '@/services/api/errors';
-import { colors, radius, spacing } from '@/theme';
+import { ColorTokens, makeStyles, radius, spacing, useTheme } from '@/theme';
 import type { Accessory, Pet, PetCareType } from '@/types/api';
 
-const CARE: Record<PetCareType, { label: string; Icon: LucideIcon; color: string }> = {
-  PET: { label: 'Илбэх', Icon: Hand, color: '#EC4899' },
-  FEED: { label: 'Хооллох', Icon: Apple, color: '#22C55E' },
-  PLAY: { label: 'Тоглох', Icon: Gamepad2, color: '#F97316' },
-  BATH: { label: 'Угаах', Icon: Bath, color: '#3B82F6' },
+/** `colorKey` is a habit colour key (`habitPalette`), shown through `useTheme().habit()`. */
+const CARE: Record<PetCareType, { label: string; Icon: LucideIcon; colorKey: string }> = {
+  PET: { label: 'Илбэх', Icon: Hand, colorKey: '#EC4899' },
+  FEED: { label: 'Хооллох', Icon: Apple, colorKey: '#22C55E' },
+  PLAY: { label: 'Тоглох', Icon: Gamepad2, colorKey: '#F97316' },
+  BATH: { label: 'Угаах', Icon: Bath, colorKey: '#3B82F6' },
 };
 
-/** Rarity label colours (text shades, ≥ 4.5:1 on white). */
-const RARITY_COLOR = {
-  COMMON: colors.secondary,
-  RARE: '#1D4ED8',
-  EPIC: colors.purpleText,
-  LEGENDARY: '#B45309',
-};
+/** Rarity label colours (text tokens, ≥ 4.5:1 on `surface` in both schemes). */
+const rarityColor = (c: ColorTokens): Record<Accessory['rarity'], string> => ({
+  COMMON: c.secondary,
+  RARE: c.successText,
+  EPIC: c.purpleText,
+  LEGENDARY: c.accentText,
+});
 
 function timeLeft(iso: string, now: Date): string {
   // `now` refreshes every 15 s, so round (not ceil) to avoid showing one extra minute.
@@ -66,6 +79,8 @@ export default function PetScreen() {
   const history = usePetHistory();
   const state = usePetAnimationState();
   const [editing, setEditing] = useState(false);
+  const { colors } = useTheme();
+  const styles = useStyles();
   useRefreshOnFocus([pet.refetch, accessories.refetch, history.refetch]);
 
   // A lonely pet greets you with a short "missed you" expression — never a punishment.
@@ -80,7 +95,7 @@ export default function PetScreen() {
   if (pet.isPending) {
     return (
       <Screen>
-        <BackHeader />
+        <AppText variant="title">Pet</AppText>
         <LoadingState />
       </Screen>
     );
@@ -88,7 +103,7 @@ export default function PetScreen() {
   if (!pet.data) {
     return (
       <Screen>
-        <BackHeader />
+        <AppText variant="title">Pet</AppText>
         <ErrorState message={errorMessage(pet.error)} onRetry={() => void pet.refetch()} />
       </Screen>
     );
@@ -105,19 +120,20 @@ export default function PetScreen() {
 
   return (
     <Screen refreshing={refreshing} onRefresh={onRefresh}>
-      <BackHeader
-        title={p.name}
-        right={
-          <Pressable
-            onPress={() => setEditing(true)}
-            hitSlop={10}
-            accessibilityRole="button"
-            accessibilityLabel="Нэр ба дүр солих"
-          >
-            <Pencil size={20} color={colors.text} />
-          </Pressable>
-        }
-      />
+      <View style={styles.rowBetween}>
+        <AppText variant="title" numberOfLines={1} style={styles.flex}>
+          {p.name}
+        </AppText>
+        <Pressable
+          onPress={() => setEditing(true)}
+          hitSlop={10}
+          style={styles.editButton}
+          accessibilityRole="button"
+          accessibilityLabel="Нэр ба дүр солих"
+        >
+          <Pencil size={20} color={colors.text} />
+        </Pressable>
+      </View>
 
       <Animated.View entering={FadeInDown.duration(300)} style={styles.stage}>
         <AnimatedPet
@@ -146,6 +162,7 @@ export default function PetScreen() {
         </View>
         <ProgressBar
           progress={p.xpIntoLevel / p.xpForNextLevel}
+          color={colors.xpBar}
           accessibilityLabel={`Pet-ийн дараагийн түвшин хүртэл ${p.xpIntoLevel} / ${p.xpForNextLevel} XP`}
         />
         <View style={styles.rowBetween}>
@@ -165,6 +182,22 @@ export default function PetScreen() {
       </Card>
 
       <CareActions pet={p} />
+
+      {/* Quests and rewards moved off the tab bar (C2); full redesign comes with Sprint C. */}
+      <View style={styles.section}>
+        <EntryRow
+          icon={<Target size={22} color={colors.purpleText} />}
+          title="Даалгавар"
+          subtitle="Өдөр, долоо хоногийн даалгавар ба шагнал"
+          onPress={() => router.push('/quests')}
+        />
+        <EntryRow
+          icon={<Gift size={22} color={colors.purpleText} />}
+          title="Шагнал"
+          subtitle="XP-ээ гэр бүлийн шагналд зарцуулах"
+          onPress={() => router.push('/rewards')}
+        />
+      </View>
 
       <AccessoryCollection
         items={accessories.data}
@@ -207,6 +240,8 @@ function CareActions({ pet }: { pet: Pet }) {
   const care = useCare();
   const queued = useQueuedCareTypes();
   const now = useNow(15_000);
+  const { colors, habit } = useTheme();
+  const styles = useStyles();
 
   const onCare = (type: PetCareType) => {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -227,6 +262,7 @@ function CareActions({ pet }: { pet: Pet }) {
       <View style={styles.careGrid}>
         {pet.care.map((c) => {
           const meta = CARE[c.type];
+          const tone = habit(meta.colorKey);
           const isQueued = queued.includes(c.type);
           const waiting = isQueued || (c.availableAt && new Date(c.availableAt) > now);
           const busy = care.isPending && care.variables === c.type;
@@ -240,12 +276,21 @@ function CareActions({ pet }: { pet: Pet }) {
               accessibilityState={{ disabled: Boolean(waiting), busy }}
               style={[styles.careButton, waiting ? styles.careWaiting : null]}
             >
-              <View style={[styles.careIcon, { backgroundColor: `${meta.color}1F` }]}>
-                <meta.Icon size={22} color={waiting ? colors.secondary : meta.color} />
+              <View
+                style={[
+                  styles.careIcon,
+                  { backgroundColor: waiting ? colors.surfaceMuted : tone.tint },
+                ]}
+              >
+                <meta.Icon size={22} color={waiting ? colors.secondary : tone.ink} />
               </View>
               <AppText variant="label">{meta.label}</AppText>
               <AppText variant="caption" color={colors.secondary}>
-                {isQueued ? 'Синк хүлээж байна' : waiting ? timeLeft(c.availableAt!, now) : `+${c.xp} XP`}
+                {isQueued
+                  ? 'Синк хүлээж байна'
+                  : waiting
+                    ? timeLeft(c.availableAt!, now)
+                    : `+${c.xp} XP`}
               </AppText>
             </PressableScale>
           );
@@ -269,6 +314,9 @@ function AccessoryCollection({
   total: number;
 }) {
   const toggle = useToggleAccessory();
+  const { colors } = useTheme();
+  const styles = useStyles();
+  const rarity = rarityColor(colors);
 
   return (
     <View style={styles.section}>
@@ -311,7 +359,7 @@ function AccessoryCollection({
                 </AppText>
                 {!a.unlocked ? (
                   <View style={styles.lockBadge}>
-                    <Lock size={12} color={colors.white} />
+                    <Lock size={12} color={colors.surface} />
                   </View>
                 ) : null}
               </View>
@@ -321,7 +369,7 @@ function AccessoryCollection({
               {a.unlocked ? (
                 <AppText
                   variant="caption"
-                  color={a.equipped ? colors.primaryText : RARITY_COLOR[a.rarity]}
+                  color={a.equipped ? colors.primaryText : rarity[a.rarity]}
                 >
                   {a.equipped ? 'Өмссөн ✓' : 'Өмсгөх'}
                 </AppText>
@@ -346,69 +394,72 @@ function AccessoryCollection({
   );
 }
 
-const styles = StyleSheet.create({
-  stage: {
-    alignItems: 'center',
-    gap: spacing.xs,
-    paddingVertical: spacing.sm,
-    borderRadius: radius.xl,
-    backgroundColor: colors.surfaceMuted,
-  },
-  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-  rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  section: { gap: spacing.sm },
-  careGrid: { flexDirection: 'row', gap: spacing.xs },
-  careButton: {
-    flex: 1,
-    alignItems: 'center',
-    gap: 2,
-    paddingVertical: spacing.sm,
-    borderRadius: radius.lg,
-    backgroundColor: colors.surface,
-  },
-  careWaiting: { opacity: 0.6 },
-  careIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 2,
-  },
-  accessoryGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, rowGap: spacing.sm },
-  accessory: {
-    width: '31%',
-    alignItems: 'center',
-    gap: 2,
-    padding: spacing.sm,
-    borderRadius: radius.lg,
-    backgroundColor: colors.surface,
-    borderWidth: 2,
-    borderColor: 'transparent',
-  },
-  accessoryEquipped: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
-  accessoryLocked: { opacity: 0.75 },
-  accessoryEmoji: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
-  emoji: { fontSize: 32, lineHeight: 40 },
-  lockBadge: {
-    position: 'absolute',
-    right: -2,
-    bottom: -2,
-    width: 20,
-    height: 20,
-    borderRadius: 10,
-    backgroundColor: colors.secondary,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  lockInfo: { alignSelf: 'stretch', gap: 2 },
-  history: { gap: 0, paddingVertical: spacing.xs },
-  historyRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    paddingVertical: spacing.sm,
-  },
-  divider: { borderBottomWidth: 1, borderBottomColor: colors.border },
-  flex: { flex: 1 },
-});
+const useStyles = makeStyles((colors) =>
+  StyleSheet.create({
+    stage: {
+      alignItems: 'center',
+      gap: spacing.xs,
+      paddingVertical: spacing.sm,
+      borderRadius: radius.xl,
+      backgroundColor: colors.surfaceMuted,
+    },
+    row: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+    rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+    section: { gap: spacing.sm },
+    careGrid: { flexDirection: 'row', gap: spacing.xs },
+    careButton: {
+      flex: 1,
+      alignItems: 'center',
+      gap: 2,
+      paddingVertical: spacing.sm,
+      borderRadius: radius.lg,
+      backgroundColor: colors.surface,
+    },
+    careWaiting: { opacity: 0.6 },
+    careIcon: {
+      width: 44,
+      height: 44,
+      borderRadius: 22,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginBottom: 2,
+    },
+    accessoryGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, rowGap: spacing.sm },
+    accessory: {
+      width: '31%',
+      alignItems: 'center',
+      gap: 2,
+      padding: spacing.sm,
+      borderRadius: radius.lg,
+      backgroundColor: colors.surface,
+      borderWidth: 2,
+      borderColor: 'transparent',
+    },
+    accessoryEquipped: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
+    accessoryLocked: { opacity: 0.75 },
+    accessoryEmoji: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
+    emoji: { fontSize: 32, lineHeight: 40 },
+    lockBadge: {
+      position: 'absolute',
+      right: -2,
+      bottom: -2,
+      width: 20,
+      height: 20,
+      borderRadius: 10,
+      backgroundColor: colors.secondary,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    lockInfo: { alignSelf: 'stretch', gap: 2 },
+    history: { gap: 0, paddingVertical: spacing.xs },
+    historyRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
+      paddingVertical: spacing.sm,
+    },
+    divider: { borderBottomWidth: 1, borderBottomColor: colors.border },
+    flex: { flex: 1 },
+    editButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  }),
+);

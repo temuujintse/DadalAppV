@@ -12,10 +12,11 @@ import { TextField } from '@/components/ui/TextField';
 import { useCreateFamily } from '@/features/family/api';
 import { CreateFamilyForm, createFamilySchema } from '@/features/family/schemas';
 import { errorMessage } from '@/services/api/errors';
-import { colors, spacing } from '@/theme';
+import { spacing, useTheme } from '@/theme';
 
 export default function CreateFamilyScreen() {
   const create = useCreateFamily();
+  const { colors } = useTheme();
   const { control, handleSubmit, formState } = useForm<CreateFamilyForm>({
     resolver: zodResolver(createFamilySchema),
     defaultValues: { name: '', avatarKey: 'ger' },

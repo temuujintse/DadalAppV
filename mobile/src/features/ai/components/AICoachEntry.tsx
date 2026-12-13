@@ -3,11 +3,13 @@ import { StyleSheet, View } from 'react-native';
 import { ChevronRight, Sparkles } from 'lucide-react-native';
 import { AppText } from '@/components/ui/AppText';
 import { PressableScale } from '@/components/ui/PressableScale';
-import { colors, radius, spacing } from '@/theme';
+import { makeStyles, radius, spacing, useTheme } from '@/theme';
 import { useAIStatus, usePendingRecommendations } from '../api';
 
 /** Home entry to the AI coach; hidden while AI is unavailable for this user. */
 export function AICoachEntry() {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const status = useAIStatus();
   const pending = usePendingRecommendations();
   if (!status.data?.enabled) return null;
@@ -20,12 +22,14 @@ export function AICoachEntry() {
       style={styles.card}
     >
       <View style={styles.icon}>
-        <Sparkles size={22} color={colors.white} />
+        <Sparkles size={22} color={colors.onReward} />
       </View>
       <View style={styles.text}>
         <AppText variant="bodyStrong">AI зөвлөгч</AppText>
         <AppText variant="caption" color={colors.secondary}>
-          {count > 0 ? `${count} шинэ дадлын санал хүлээж байна` : 'Зорилгоо хэлээд дадлын санал аваарай'}
+          {count > 0
+            ? `${count} шинэ дадлын санал хүлээж байна`
+            : 'Зорилгоо хэлээд дадлын санал аваарай'}
         </AppText>
       </View>
       <ChevronRight size={20} color={colors.secondary} />
@@ -33,22 +37,24 @@ export function AICoachEntry() {
   );
 }
 
-const styles = StyleSheet.create({
-  card: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    backgroundColor: colors.purpleSoft,
-    borderRadius: radius.lg,
-    padding: spacing.lg,
-  },
-  icon: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: colors.purple,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  text: { flex: 1, gap: 2 },
-});
+const useStyles = makeStyles((colors) =>
+  StyleSheet.create({
+    card: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.md,
+      backgroundColor: colors.purpleSoft,
+      borderRadius: radius.lg,
+      padding: spacing.lg,
+    },
+    icon: {
+      width: 44,
+      height: 44,
+      borderRadius: 22,
+      backgroundColor: colors.reward,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    text: { flex: 1, gap: 2 },
+  }),
+);

@@ -12,7 +12,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { Check, Moon } from 'lucide-react-native';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
-import { colors } from '@/theme';
+import { useTheme } from '@/theme';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
@@ -46,6 +46,8 @@ export function CompleteButton({
   size?: number;
 }) {
   const reduceMotion = useReduceMotion();
+  const { colors, habit } = useTheme();
+  const h = habit(color);
   const scale = useSharedValue(1);
   const fill = useSharedValue(done ? 1 : 0);
   const burst = useSharedValue(0);
@@ -68,8 +70,8 @@ export function CompleteButton({
 
   const animated = useAnimatedStyle(() => ({
     transform: [{ scale: scale.get() }],
-    backgroundColor: fill.get() > 0.5 ? color : colors.surface,
-    borderColor: fill.get() > 0.5 ? color : rest ? colors.border : `${color}88`,
+    backgroundColor: fill.get() > 0.5 ? h.fill : colors.surface,
+    borderColor: fill.get() > 0.5 ? h.fill : rest ? colors.border : h.fill,
   }));
 
   return (
@@ -81,7 +83,7 @@ export function CompleteButton({
               key={i}
               index={i}
               progress={burst}
-              color={i % 2 ? color : colors.warning}
+              color={i % 2 ? h.fill : colors.warning}
               distance={size * 0.95}
               center={size / 2}
             />
@@ -101,11 +103,11 @@ export function CompleteButton({
         style={[styles.circle, { width: size, height: size, borderRadius: size / 2 }, animated]}
       >
         {busy && !done ? (
-          <ActivityIndicator color={color} size="small" />
+          <ActivityIndicator color={h.fill} size="small" />
         ) : rest ? (
           <Moon size={size * 0.42} color={colors.secondary} />
         ) : done ? (
-          <Check size={size * 0.5} color={colors.white} strokeWidth={3} />
+          <Check size={size * 0.5} color={h.onFill} strokeWidth={3} />
         ) : null}
       </AnimatedPressable>
     </View>

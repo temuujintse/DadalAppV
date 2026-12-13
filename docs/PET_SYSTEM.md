@@ -80,7 +80,8 @@ Mobile (`mobile/src/features/pets/api.ts` `useCare`): товшмогц pet ха�
 
 - Нэг л transient timer амьдарна; илүү өндөр priority-тэй state тоглож байхад бага priority-тэй event-ийг үл тооно.
 - Суурь state: `isSleepTime()` — **төхөөрөмжийн local цаг** 21:00–07:00 → `SLEEPING`, бусад → `IDLE`.
-- Reduced Motion: хөдөлгөөнгүй, зөвхөн царай солигдоно (`AnimatedPet`).
+- Reduced Motion: хөдөлгөөнгүй; state бүр өөрийн царай + биеийн байрлалтай (`art.tsx` `poseFor`: чих унжих, толгой бөхийх, сүүл, glow) still кадр харуулна (`AnimatedPet`).
+- Дүрслэл (UI_UX_RULES §0 C3, 2026-12-10): `react-native-svg` + Reanimated, "3D clay" хэв маяг — chibi харьцаа, гэрэл зүүн дээрээс 45°, radial gradient-ээр эзэлхүүн, баруун доод ирмэгт дотоод rim light (stroke биш fill, силуэтээс гадагш гарахгүй), contact shadow (light/dark `SCENE`), чимэглэлүүд нийтлэг `clay` gradient-ээр ижил гэрэлтэй. Давхарга бүр статик `<Svg>`, хөдөлгөөн нь зөвхөн UI thread дээрх transform/opacity.
 
 **Domain event → state** (`EVENT_TO_STATE`):
 

@@ -21,7 +21,7 @@ import { AnimatedPet } from '@/features/pets/components/AnimatedPet';
 import { queryClient, queryKeys } from '@/services/query-client';
 import { ModalCelebration, useCelebrationStore } from '@/store/celebration.store';
 import type { Pet } from '@/types/api';
-import { colors, radius, shadow, spacing } from '@/theme';
+import { ColorTokens, makeStyles, radius, spacing, useTheme } from '@/theme';
 import { ACHIEVEMENT_ICONS } from '../icons';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 
@@ -38,6 +38,8 @@ export function CelebrationHost() {
 }
 
 function XpToastView() {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const toast = useCelebrationStore((s) => s.toast);
   const clear = useCelebrationStore((s) => s.clearToast);
   const insets = useSafeAreaInsets();
@@ -61,21 +63,21 @@ function XpToastView() {
           toast.personalXP > 0 ? `${toast.personalXP} XP авлаа` : `Pet ${toast.petXP} XP авлаа`
         }
       >
-        <Sparkles size={18} color={colors.white} />
+        <Sparkles size={18} color={colors.onXp} />
         {toast.personalXP > 0 ? (
-          <AppText variant="label" color={colors.white}>
+          <AppText variant="label" color={colors.onXp}>
             +{toast.personalXP} XP
           </AppText>
         ) : null}
         {toast.familyXP > 0 ? (
-          <AppText variant="caption" color={colors.white} style={styles.toastFamily}>
+          <AppText variant="caption" color={colors.onXp} style={styles.toastFamily}>
             · Гэр бүл +{toast.familyXP}
           </AppText>
         ) : null}
         {toast.petXP > 0 ? (
           <AppText
             variant={toast.personalXP > 0 ? 'caption' : 'label'}
-            color={colors.white}
+            color={colors.onXp}
             style={toast.personalXP > 0 ? styles.toastFamily : undefined}
           >
             {toast.personalXP > 0 ? '· ' : '+'}
@@ -88,6 +90,8 @@ function XpToastView() {
 }
 
 function CelebrationModal() {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const current = useCelebrationStore((s) => s.queue[0] ?? null);
   const dismiss = useCelebrationStore((s) => s.dismiss);
   const reduceMotion = useReduceMotion();
@@ -107,7 +111,7 @@ function CelebrationModal() {
   }));
 
   if (!current) return null;
-  const view = describe(current);
+  const view = describe(current, colors);
   const Icon = view.Icon;
   const accent = view.accent;
   const pet = queryClient.getQueryData<Pet>(queryKeys.petMe);
@@ -157,13 +161,13 @@ function CelebrationModal() {
               >
                 <Icon
                   size={44}
-                  color={colors.white}
-                  fill={view.fillIcon ? colors.white : 'transparent'}
+                  color={view.onAccent}
+                  fill={view.fillIcon ? view.onAccent : 'transparent'}
                 />
               </Animated.View>
             )}
           </View>
-          <AppText variant="caption" color={accent} align="center">
+          <AppText variant="caption" color={view.accentText} align="center">
             {view.title}
           </AppText>
           <AppText variant="title" align="center">
@@ -198,7 +202,12 @@ interface ModalView {
   title: string;
   headline: string;
   body: string;
+  /** Badge / sparkle fill. */
   accent: string;
+  /** Icon on `accent`. */
+  onAccent: string;
+  /** Small text in the accent hue (≥ 4.5:1 on the card). */
+  accentText: string;
   Icon: typeof Star;
   fillIcon: boolean;
   showPet: boolean;
@@ -206,7 +215,13 @@ interface ModalView {
 
 const RARITY_LABEL = { COMMON: 'Энгийн', RARE: 'Ховор', EPIC: 'Онцгой', LEGENDARY: 'Домогт' };
 
-function describe(c: ModalCelebration): ModalView {
+function describe(c: ModalCelebration, colors: ColorTokens): ModalView {
+  const xp = { accent: colors.xp, onAccent: colors.onXp, accentText: colors.xpText };
+  const reward = {
+    accent: colors.reward,
+    onAccent: colors.onReward,
+    accentText: colors.rewardText,
+  };
   switch (c.kind) {
     case 'levelUp':
       return {
@@ -216,7 +231,7 @@ function describe(c: ModalCelebration): ModalView {
           c.scope === 'family'
             ? 'Хамтдаа хийсэн бүх дадал үр дүнгээ өглөө. Баяр хүргэе!'
             : 'Өдөр бүрийн жижиг алхам чинь энд хүргэлээ. Үргэлжлүүлээрэй!',
-        accent: colors.primary,
+        ...xp,
         Icon: Star,
         fillIcon: true,
         showPet: false,
@@ -226,7 +241,7 @@ function describe(c: ModalCelebration): ModalView {
         title: 'Pet түвшин ахилаа!',
         headline: `{pet} ${c.level}-р түвшинд хүрлээ`,
         body: 'Чиний дадал бүр түүнийг өсгөж байна. Хамтдаа цааш!',
-        accent: colors.primary,
+        ...xp,
         Icon: Star,
         fillIcon: true,
         showPet: true,
@@ -236,7 +251,7 @@ function describe(c: ModalCelebration): ModalView {
         title: 'Шинэ амжилт!',
         headline: c.achievement.title,
         body: `${c.achievement.description} +${c.achievement.xpReward} XP`,
-        accent: colors.purple,
+        ...reward,
         Icon: ACHIEVEMENT_ICONS[c.achievement.icon] ?? Star,
         fillIcon: false,
         showPet: false,
@@ -246,7 +261,7 @@ function describe(c: ModalCelebration): ModalView {
         title: c.quest.scope === 'FAMILY' ? 'Гэр бүлийн даалгавар биеллээ!' : 'Даалгавар биеллээ!',
         headline: c.quest.title,
         body: 'Шагналаа «Даалгавар» хэсгээс аваарай.',
-        accent: colors.purple,
+        ...reward,
         Icon: Target,
         fillIcon: false,
         showPet: false,
@@ -256,7 +271,7 @@ function describe(c: ModalCelebration): ModalView {
         title: `Шинэ чимэглэл нээгдлээ · ${RARITY_LABEL[c.accessory.rarity]}`,
         headline: c.accessory.name,
         body: 'Pet дэлгэцийн «Чимэглэл» хэсгээс өмсгөж үзээрэй!',
-        accent: colors.purple,
+        ...reward,
         Icon: Sparkles,
         fillIcon: false,
         showPet: true,
@@ -264,60 +279,62 @@ function describe(c: ModalCelebration): ModalView {
   }
 }
 
-const styles = StyleSheet.create({
-  petBadge: { alignItems: 'center', justifyContent: 'center' },
-  toastWrap: { position: 'absolute', left: 0, right: 0, alignItems: 'center', zIndex: 100 },
-  toast: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-    backgroundColor: colors.primary,
-    borderRadius: radius.pill,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs,
-    ...shadow.card,
-  },
-  toastFamily: { opacity: 0.9 },
-  backdrop: {
-    flex: 1,
-    backgroundColor: colors.overlay,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: spacing.xl,
-  },
-  card: {
-    width: '100%',
-    maxWidth: 360,
-    backgroundColor: colors.background,
-    borderRadius: radius.xl,
-    padding: spacing.xl,
-    gap: spacing.xs,
-    alignItems: 'center',
-  },
-  badgeWrap: {
-    width: 140,
-    height: 140,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: spacing.sm,
-  },
-  ring: {
-    position: 'absolute',
-    width: 132,
-    height: 132,
-    borderRadius: 66,
-    borderWidth: 2,
-    borderStyle: 'dashed',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  sparkle: { position: 'absolute', width: 8, height: 8, borderRadius: 4 },
-  badge: {
-    width: 96,
-    height: 96,
-    borderRadius: 48,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  action: { alignSelf: 'stretch', marginTop: spacing.md, gap: spacing.xs },
-});
+const useStyles = makeStyles((colors, theme) =>
+  StyleSheet.create({
+    petBadge: { alignItems: 'center', justifyContent: 'center' },
+    toastWrap: { position: 'absolute', left: 0, right: 0, alignItems: 'center', zIndex: 100 },
+    toast: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.xs,
+      backgroundColor: colors.xp,
+      borderRadius: radius.pill,
+      paddingHorizontal: spacing.md,
+      paddingVertical: spacing.xs,
+      ...theme.shadow.card,
+    },
+    toastFamily: { opacity: 0.9 },
+    backdrop: {
+      flex: 1,
+      backgroundColor: colors.overlay,
+      alignItems: 'center',
+      justifyContent: 'center',
+      padding: spacing.xl,
+    },
+    card: {
+      width: '100%',
+      maxWidth: 360,
+      backgroundColor: theme.isDark ? colors.surface : colors.background,
+      borderRadius: radius.xl,
+      padding: spacing.xl,
+      gap: spacing.xs,
+      alignItems: 'center',
+    },
+    badgeWrap: {
+      width: 140,
+      height: 140,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginBottom: spacing.sm,
+    },
+    ring: {
+      position: 'absolute',
+      width: 132,
+      height: 132,
+      borderRadius: 66,
+      borderWidth: 2,
+      borderStyle: 'dashed',
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    sparkle: { position: 'absolute', width: 8, height: 8, borderRadius: 4 },
+    badge: {
+      width: 96,
+      height: 96,
+      borderRadius: 48,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    action: { alignSelf: 'stretch', marginTop: spacing.md, gap: spacing.xs },
+  }),
+);

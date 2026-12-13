@@ -2,6 +2,7 @@ import { StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { Clock, Target } from 'lucide-react-native';
 import { AppText } from '@/components/ui/AppText';
+import { BackHeader } from '@/components/ui/BackHeader';
 import { Screen } from '@/components/ui/Screen';
 import { ListSkeleton } from '@/components/ui/Skeleton';
 import { EmptyState, ErrorState } from '@/components/ui/StateViews';
@@ -10,7 +11,7 @@ import { QuestCard } from '@/features/quests/components/QuestCard';
 import { useNow } from '@/hooks/useNow';
 import { useRefreshOnFocus } from '@/hooks/useRefreshOnFocus';
 import { errorMessage } from '@/services/api/errors';
-import { colors, spacing } from '@/theme';
+import { spacing, useTheme } from '@/theme';
 import type { Quest } from '@/types/api';
 
 function resetsIn(iso: string, now: Date): string {
@@ -24,12 +25,14 @@ function resetsIn(iso: string, now: Date): string {
 export default function QuestsScreen() {
   const quests = useQuests();
   const now = useNow(60_000);
+  const { colors } = useTheme();
   useRefreshOnFocus([quests.refetch]);
 
   // A failed background refetch keeps the cached list on screen.
   if (!quests.data) {
     return (
       <Screen>
+        <BackHeader />
         <AppText variant="title">Даалгавар</AppText>
         {quests.isPending ? (
           <ListSkeleton rows={3} trailing={false} />
@@ -64,10 +67,11 @@ export default function QuestsScreen() {
 
   return (
     <Screen refreshing={quests.isRefetching} onRefresh={() => void quests.refetch()}>
+      <BackHeader />
       <View style={styles.header}>
         <AppText variant="title">Даалгавар</AppText>
         {ready > 0 ? (
-          <AppText variant="label" color={colors.purpleText}>
+          <AppText variant="label" color={colors.rewardText}>
             {ready} шагнал хүлээж байна
           </AppText>
         ) : null}
@@ -75,7 +79,7 @@ export default function QuestsScreen() {
 
       {groups.length === 0 ? (
         <EmptyState
-          icon={<Target size={28} color={colors.primary} />}
+          icon={<Target size={28} color={colors.rewardIcon} />}
           title="Одоогоор даалгавар алга"
           message="Шинэ даалгаврууд удахгүй нэмэгдэнэ."
         />

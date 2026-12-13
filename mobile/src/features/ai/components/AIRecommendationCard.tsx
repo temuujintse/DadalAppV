@@ -5,8 +5,11 @@ import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { DIFFICULTY, describeSchedule } from '@/features/habits/constants';
 import { HabitIcon } from '@/features/habits/components/HabitIcon';
-import { colors, radius, spacing } from '@/theme';
+import { makeStyles, radius, spacing, useTheme } from '@/theme';
 import type { AIRecommendation } from '@/types/api';
+
+/** Habit colour key (violet) for the proposal icon; proposals carry no colour of their own. */
+const AI_HABIT_COLOR = '#8B5CF6';
 
 /** One coach proposal: what, why, and Accept / Not for me. */
 export function AIRecommendationCard({
@@ -22,11 +25,13 @@ export function AIRecommendationCard({
   accepting?: boolean;
   rejecting?: boolean;
 }) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const p = rec.proposal;
   return (
     <Card>
       <View style={styles.head}>
-        <HabitIcon icon={p.icon} color={colors.purple} />
+        <HabitIcon icon={p.icon} color={AI_HABIT_COLOR} />
         <View style={styles.flex}>
           <AppText variant="heading">{p.title}</AppText>
           <AppText variant="caption" color={colors.secondary}>
@@ -56,35 +61,49 @@ export function AIRecommendationCard({
       </View>
       <View style={styles.actions}>
         <View style={styles.flex}>
-          <Button title="Хэрэггүй" variant="secondary" onPress={onReject} loading={rejecting} disabled={accepting} />
+          <Button
+            title="Хэрэггүй"
+            variant="secondary"
+            onPress={onReject}
+            loading={rejecting}
+            disabled={accepting}
+          />
         </View>
         <View style={styles.flex}>
-          <Button title="Дадал болгох" variant="quest" onPress={onAccept} loading={accepting} disabled={rejecting} />
+          <Button
+            title="Дадал болгох"
+            variant="quest"
+            onPress={onAccept}
+            loading={accepting}
+            disabled={rejecting}
+          />
         </View>
       </View>
     </Card>
   );
 }
 
-const styles = StyleSheet.create({
-  head: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  flex: { flex: 1, gap: 2 },
-  chips: { flexDirection: 'row', gap: spacing.xs },
-  chip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    backgroundColor: colors.purpleSoft,
-    borderRadius: radius.pill,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 2,
-  },
-  why: {
-    flexDirection: 'row',
-    gap: spacing.xs,
-    backgroundColor: colors.surfaceMuted,
-    borderRadius: radius.md,
-    padding: spacing.sm,
-  },
-  actions: { flexDirection: 'row', gap: spacing.sm },
-});
+const useStyles = makeStyles((colors) =>
+  StyleSheet.create({
+    head: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+    flex: { flex: 1, gap: 2 },
+    chips: { flexDirection: 'row', gap: spacing.xs },
+    chip: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 4,
+      backgroundColor: colors.purpleSoft,
+      borderRadius: radius.pill,
+      paddingHorizontal: spacing.sm,
+      paddingVertical: 2,
+    },
+    why: {
+      flexDirection: 'row',
+      gap: spacing.xs,
+      backgroundColor: colors.surfaceMuted,
+      borderRadius: radius.md,
+      padding: spacing.sm,
+    },
+    actions: { flexDirection: 'row', gap: spacing.sm },
+  }),
+);

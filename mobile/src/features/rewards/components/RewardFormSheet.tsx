@@ -10,7 +10,7 @@ import { FormError } from '@/components/ui/FormError';
 import { PressableScale } from '@/components/ui/PressableScale';
 import { TextField } from '@/components/ui/TextField';
 import { errorMessage } from '@/services/api/errors';
-import { colors, radius, spacing } from '@/theme';
+import { makeStyles, radius, spacing, useTheme } from '@/theme';
 import type { Reward } from '@/types/api';
 import { useSaveReward } from '../api';
 import { REWARD_ICONS, REWARD_IDEAS } from '../icons';
@@ -38,6 +38,8 @@ export function RewardFormSheet({
   visible: boolean;
   onClose: () => void;
 }) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const save = useSaveReward();
   const { control, handleSubmit, formState, reset, setValue } = useForm<Form>({
     resolver: zodResolver(schema),
@@ -154,7 +156,7 @@ export function RewardFormSheet({
                   accessibilityLabel={key}
                   style={[styles.iconCell, selected && styles.iconSelected]}
                 >
-                  <Icon size={20} color={selected ? colors.purple : colors.secondary} />
+                  <Icon size={20} color={selected ? colors.rewardIcon : colors.secondary} />
                 </PressableScale>
               );
             })}
@@ -166,26 +168,28 @@ export function RewardFormSheet({
   );
 }
 
-const styles = StyleSheet.create({
-  ideas: { gap: spacing.xs },
-  idea: {
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs,
-    borderRadius: radius.pill,
-    backgroundColor: colors.purpleSoft,
-  },
-  row: { flexDirection: 'row', gap: spacing.sm },
-  flex: { flex: 1 },
-  icons: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
-  iconCell: {
-    width: 42,
-    height: 42,
-    borderRadius: radius.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.surface,
-    borderWidth: 1.5,
-    borderColor: colors.border,
-  },
-  iconSelected: { borderColor: colors.purple, backgroundColor: colors.purpleSoft },
-});
+const useStyles = makeStyles((colors) =>
+  StyleSheet.create({
+    ideas: { gap: spacing.xs },
+    idea: {
+      paddingHorizontal: spacing.sm,
+      paddingVertical: spacing.xs,
+      borderRadius: radius.pill,
+      backgroundColor: colors.purpleSoft,
+    },
+    row: { flexDirection: 'row', gap: spacing.sm },
+    flex: { flex: 1 },
+    icons: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
+    iconCell: {
+      width: 42,
+      height: 42,
+      borderRadius: radius.md,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: colors.surface,
+      borderWidth: 1.5,
+      borderColor: colors.border,
+    },
+    iconSelected: { borderColor: colors.reward, backgroundColor: colors.rewardSoft },
+  }),
+);

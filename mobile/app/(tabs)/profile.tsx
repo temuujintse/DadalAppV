@@ -3,14 +3,14 @@ import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { ActivityIndicator, Alert, StyleSheet, View } from 'react-native';
-import { Camera } from 'lucide-react-native';
+import { Camera, Gift, TrendingUp } from 'lucide-react-native';
 import { z } from 'zod';
 import { AppText } from '@/components/ui/AppText';
 import { Avatar } from '@/components/ui/Avatar';
 import { AvatarPicker } from '@/components/ui/AvatarPicker';
-import { BackHeader } from '@/components/ui/BackHeader';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
+import { EntryRow } from '@/components/ui/EntryRow';
 import { PressableScale } from '@/components/ui/PressableScale';
 import { FormError } from '@/components/ui/FormError';
 import { Screen } from '@/components/ui/Screen';
@@ -20,18 +20,22 @@ import { displayNameSchema } from '@/features/auth/schemas';
 import { ROLE_LABELS } from '@/features/family/roles';
 import { useRemovePhoto, useUpdateProfile, useUploadPhoto } from '@/features/profile/api';
 import { pickProfilePhoto, PhotoSource } from '@/features/profile/pick-photo';
+import { AppearanceCard } from '@/features/profile/components/AppearanceCard';
 import { MotionCard } from '@/features/profile/components/MotionCard';
 import { NotificationsCard } from '@/features/notifications/components/NotificationsCard';
 import { SyncCard } from '@/features/sync/components/SyncCard';
 import { errorMessage } from '@/services/api/errors';
 import { selectPendingCount, useOutboxStore } from '@/services/offline/outbox';
-import { colors, spacing } from '@/theme';
+import { makeStyles, spacing, useTheme } from '@/theme';
 import { deviceTimeZone } from '@/utils/device';
 
 const profileSchema = z.object({ displayName: displayNameSchema, avatarKey: z.string() });
 type ProfileForm = z.infer<typeof profileSchema>;
 
+/** Профайл tab: profile form, entry rows (progress, rewards) and device settings. */
 export default function ProfileScreen() {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const me = useMe();
   const update = useUpdateProfile();
   const upload = useUploadPhoto();
@@ -53,10 +57,7 @@ export default function ProfileScreen() {
 
   const onSave = handleSubmit((values) =>
     update.mutate(values, {
-      onSuccess: () => {
-        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-        router.back();
-      },
+      onSuccess: () => void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success),
     }),
   );
 
@@ -100,24 +101,14 @@ export default function ProfileScreen() {
         ? `Синк хийгдээгүй ${pendingSync} үйлдэл байна. Төхөөрөмж дээр хадгалагдаж, дахин нэвтрэхэд синк хийгдэнэ.`
         : 'Энэ төхөөрөмж дээрх нэвтрэлт хаагдана.',
       [
-      { text: 'Болих', style: 'cancel' },
+        { text: 'Болих', style: 'cancel' },
         { text: 'Гарах', style: 'destructive', onPress: () => logout.mutate() },
       ],
     );
 
   return (
-    <Screen
-      edges={['top', 'bottom', 'left', 'right']}
-      footer={
-        <Button
-          title="Хадгалах"
-          onPress={onSave}
-          loading={update.isPending}
-          disabled={!formState.isDirty}
-        />
-      }
-    >
-      <BackHeader title="Профайл" variant="close" />
+    <Screen>
+      <AppText variant="title">Профайл</AppText>
 
       <View style={styles.hero}>
         <PressableScale
@@ -126,9 +117,17 @@ export default function ProfileScreen() {
           accessibilityLabel="Профайлын зураг солих"
           style={styles.photo}
         >
-          <Avatar avatarKey={selectedAvatar ?? profile.avatarKey} photoUrl={profile.photoUrl} size={88} />
+          <Avatar
+            avatarKey={selectedAvatar ?? profile.avatarKey}
+            photoUrl={profile.photoUrl}
+            size={88}
+          />
           <View style={styles.camera}>
-            {photoBusy ? <ActivityIndicator size="small" color={colors.white} /> : <Camera size={16} color={colors.white} />}
+            {photoBusy ? (
+              <ActivityIndicator size="small" color={colors.white} />
+            ) : (
+              <Camera size={16} color={colors.white} />
+            )}
           </View>
         </PressableScale>
         <AppText variant="caption" color={colors.secondary}>
@@ -165,6 +164,28 @@ export default function ProfileScreen() {
         />
       </View>
 
+      <Button
+        title="Хадгалах"
+        onPress={onSave}
+        loading={update.isPending && update.variables?.timezone === undefined}
+        disabled={!formState.isDirty}
+      />
+
+      <View style={styles.section}>
+        <EntryRow
+          icon={<TrendingUp size={22} color={colors.rewardIcon} />}
+          title="Ахиц ба амжилт"
+          subtitle="Түвшин, XP, амжилтын тэмдэг"
+          onPress={() => router.push('/progress')}
+        />
+        <EntryRow
+          icon={<Gift size={22} color={colors.rewardIcon} />}
+          title="Шагнал"
+          subtitle="XP-ээ гэр бүлийн шагналд зарцуулах"
+          onPress={() => router.push('/rewards')}
+        />
+      </View>
+
       <Card>
         <AppText variant="label">Цагийн бүс</AppText>
         <AppText color={colors.secondary}>
@@ -182,6 +203,8 @@ export default function ProfileScreen() {
 
       <NotificationsCard />
 
+      <AppearanceCard />
+
       <MotionCard />
 
       <SyncCard />
@@ -191,21 +214,23 @@ export default function ProfileScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  hero: { alignItems: 'center', gap: spacing.xs },
-  photo: { width: 88, height: 88 },
-  camera: {
-    position: 'absolute',
-    right: -2,
-    bottom: -2,
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    backgroundColor: colors.primary,
-    borderWidth: 2,
-    borderColor: colors.background,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  section: { gap: spacing.sm },
-});
+const useStyles = makeStyles((c) =>
+  StyleSheet.create({
+    hero: { alignItems: 'center', gap: spacing.xs },
+    photo: { width: 88, height: 88 },
+    camera: {
+      position: 'absolute',
+      right: -2,
+      bottom: -2,
+      width: 30,
+      height: 30,
+      borderRadius: 15,
+      backgroundColor: c.primaryAction,
+      borderWidth: 2,
+      borderColor: c.background,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    section: { gap: spacing.sm },
+  }),
+);

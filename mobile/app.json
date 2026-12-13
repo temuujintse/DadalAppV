@@ -6,8 +6,8 @@
     "version": "0.1.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
-    "backgroundColor": "#F7F7FC",
+    "userInterfaceStyle": "automatic",
+    "backgroundColor": "#F5F5F5",
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "app.familyhabit.mobile"
@@ -28,6 +28,7 @@
     "plugins": [
       "expo-router",
       "expo-status-bar",
+      "expo-system-ui",
       "expo-secure-store",
       "expo-localization",
       "expo-font",
@@ -36,7 +37,11 @@
         {
           "image": "./assets/splash-icon.png",
           "imageWidth": 160,
-          "backgroundColor": "#F7F7FC"
+          "backgroundColor": "#F5F5F5",
+          "dark": {
+            "image": "./assets/splash-icon.png",
+            "backgroundColor": "#000000"
+          }
         }
       ],
       "@react-native-community/datetimepicker",
@@ -44,7 +49,7 @@
       [
         "expo-notifications",
         {
-          "color": "#6C63FF"
+          "color": "#5A52E0"
         }
       ],
       [

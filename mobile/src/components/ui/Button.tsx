@@ -1,6 +1,6 @@
 import { ReactNode } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
-import { colors, radius, spacing } from '@/theme';
+import { ColorTokens, makeStyles, radius, spacing, useTheme } from '@/theme';
 import { AppText } from './AppText';
 import { PressableScale } from './PressableScale';
 
@@ -17,14 +17,16 @@ export interface ButtonProps {
   testID?: string;
 }
 
-const VARIANTS: Record<Variant, { bg: string; fg: string; border?: string }> = {
-  primary: { bg: colors.primary, fg: colors.white },
-  secondary: { bg: colors.surface, fg: colors.text, border: colors.border },
-  ghost: { bg: 'transparent', fg: colors.primaryText },
-  danger: { bg: colors.errorSoft, fg: colors.errorText },
-  /** Quest & special-reward accent (brand Accent with dark text for contrast). */
-  quest: { bg: colors.accent, fg: colors.text },
-};
+const variants = (
+  c: ColorTokens,
+): Record<Variant, { bg: string; fg: string; border?: string }> => ({
+  primary: { bg: c.primaryAction, fg: c.onPrimary },
+  secondary: { bg: c.surface, fg: c.text, border: c.borderStrong },
+  ghost: { bg: 'transparent', fg: c.primaryText },
+  danger: { bg: c.errorSoft, fg: c.errorText },
+  /** Quest & special-reward accent (warm accent with dark text for contrast). */
+  quest: { bg: c.accent, fg: c.onAccent },
+});
 
 export function Button({
   title,
@@ -36,7 +38,9 @@ export function Button({
   accessibilityHint,
   testID,
 }: ButtonProps) {
-  const v = VARIANTS[variant];
+  const { colors } = useTheme();
+  const styles = useStyles();
+  const v = variants(colors)[variant];
   const inactive = disabled || loading;
 
   return (
@@ -68,16 +72,18 @@ export function Button({
   );
 }
 
-const styles = StyleSheet.create({
-  base: {
-    minHeight: 52,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    paddingHorizontal: spacing.lg,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  ghost: { minHeight: 44, borderWidth: 0 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-  label: { fontSize: 16 },
-});
+const useStyles = makeStyles((c) =>
+  StyleSheet.create({
+    base: {
+      minHeight: 52,
+      borderRadius: radius.md,
+      borderWidth: 1,
+      paddingHorizontal: spacing.lg,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    ghost: { minHeight: 44, borderWidth: 0 },
+    row: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+    label: { fontSize: 16 },
+  }),
+);

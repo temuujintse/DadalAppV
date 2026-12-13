@@ -9,7 +9,7 @@ import { FormError } from '@/components/ui/FormError';
 import { ListSkeleton } from '@/components/ui/Skeleton';
 import { InlineError } from '@/components/ui/StateViews';
 import { errorMessage } from '@/services/api/errors';
-import { colors, radius, spacing } from '@/theme';
+import { makeStyles, radius, spacing, useTheme } from '@/theme';
 import type { AIPlan } from '@/types/api';
 import {
   newRequestKey,
@@ -22,6 +22,8 @@ import { AIThinkingIndicator } from './AIThinkingIndicator';
 
 /** AI Smart Planner: today's open habits laid out in time; nothing is active until confirmed. */
 export function PlannerTab() {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const day = useDayPlans();
   const generate = useGeneratePlan();
   const confirm = useConfirmPlan();
@@ -53,14 +55,17 @@ export function PlannerTab() {
   const activate = (plan: AIPlan) =>
     Alert.alert(
       'Төлөвлөгөөг идэвхжүүлэх үү?',
-      active ? 'Өнөөдрийн одоогийн төлөвлөгөөг энэ шинэ төлөвлөгөөгөөр солино.' : 'Өнөөдрийн хуваарь болгон хадгална.',
+      active
+        ? 'Өнөөдрийн одоогийн төлөвлөгөөг энэ шинэ төлөвлөгөөгөөр солино.'
+        : 'Өнөөдрийн хуваарь болгон хадгална.',
       [
         { text: 'Болих', style: 'cancel' },
         {
           text: 'Идэвхжүүлэх',
           onPress: () =>
             confirm.mutate(plan.id, {
-              onSuccess: () => void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success),
+              onSuccess: () =>
+                void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success),
               onError: (err) => Alert.alert('Амжилтгүй', errorMessage(err)),
             }),
         },
@@ -124,6 +129,8 @@ function PlanCard({
   onRegenerate: () => void;
   regenerating: boolean;
 }) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const isActive = plan.status === 'ACTIVE';
   return (
     <Card>
@@ -140,7 +147,12 @@ function PlanCard({
       <AppText color={colors.secondary}>{plan.summary}</AppText>
 
       {plan.items.map((i) => (
-        <View key={i.id} style={styles.item} accessible accessibilityLabel={`${i.startTime}, ${i.title}, ${i.durationMinutes} минут${i.completed ? ', биелсэн' : ''}`}>
+        <View
+          key={i.id}
+          style={styles.item}
+          accessible
+          accessibilityLabel={`${i.startTime}, ${i.title}, ${i.durationMinutes} минут${i.completed ? ', биелсэн' : ''}`}
+        >
           <AppText variant="label" style={styles.time}>
             {i.startTime}
           </AppText>
@@ -155,7 +167,7 @@ function PlanCard({
           {i.completed ? (
             <CheckCircle2 size={20} color={colors.success} />
           ) : (
-            <Circle size={20} color={colors.border} />
+            <Circle size={20} color={colors.borderStrong} />
           )}
         </View>
       ))}
@@ -193,29 +205,31 @@ function PlanCard({
   );
 }
 
-const styles = StyleSheet.create({
-  content: { padding: spacing.lg, gap: spacing.md },
-  head: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  flex: { flex: 1 },
-  badge: { borderRadius: radius.pill, paddingHorizontal: spacing.sm, paddingVertical: 2 },
-  badgeActive: { backgroundColor: colors.successSoft },
-  badgeDraft: { backgroundColor: colors.purpleSoft },
-  item: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    paddingVertical: spacing.xs,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.border,
-  },
-  time: { width: 48, color: colors.purpleText },
-  done: { textDecorationLine: 'line-through', color: colors.secondary },
-  warning: {
-    flexDirection: 'row',
-    gap: spacing.xs,
-    backgroundColor: colors.warningSoft,
-    borderRadius: radius.md,
-    padding: spacing.sm,
-  },
-  actions: { flexDirection: 'row', gap: spacing.sm },
-});
+const useStyles = makeStyles((colors) =>
+  StyleSheet.create({
+    content: { padding: spacing.lg, gap: spacing.md },
+    head: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+    flex: { flex: 1 },
+    badge: { borderRadius: radius.pill, paddingHorizontal: spacing.sm, paddingVertical: 2 },
+    badgeActive: { backgroundColor: colors.successSoft },
+    badgeDraft: { backgroundColor: colors.purpleSoft },
+    item: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.md,
+      paddingVertical: spacing.xs,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: colors.border,
+    },
+    time: { width: 48, color: colors.purpleText },
+    done: { textDecorationLine: 'line-through', color: colors.secondary },
+    warning: {
+      flexDirection: 'row',
+      gap: spacing.xs,
+      backgroundColor: colors.warningSoft,
+      borderRadius: radius.md,
+      padding: spacing.sm,
+    },
+    actions: { flexDirection: 'row', gap: spacing.sm },
+  }),
+);

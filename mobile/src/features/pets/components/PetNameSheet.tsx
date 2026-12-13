@@ -10,7 +10,7 @@ import { FormError } from '@/components/ui/FormError';
 import { PressableScale } from '@/components/ui/PressableScale';
 import { TextField } from '@/components/ui/TextField';
 import { errorMessage } from '@/services/api/errors';
-import { colors, radius, spacing } from '@/theme';
+import { makeStyles, radius, spacing, useTheme } from '@/theme';
 import type { Pet, PetSpecies } from '@/types/api';
 import { useUpdatePet } from '../api';
 import { AnimatedPet } from './AnimatedPet';
@@ -37,6 +37,8 @@ export function PetNameSheet({
   visible: boolean;
   onClose: () => void;
 }) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const update = useUpdatePet();
   const initial = { name: pet.name, species: pet.species };
   const { control, handleSubmit, formState, reset } = useForm<Form>({
@@ -107,16 +109,18 @@ export function PetNameSheet({
   );
 }
 
-const styles = StyleSheet.create({
-  row: { flexDirection: 'row', gap: spacing.xs },
-  option: {
-    flex: 1,
-    alignItems: 'center',
-    paddingVertical: spacing.xs,
-    borderRadius: radius.lg,
-    borderWidth: 2,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-  },
-  selected: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
-});
+const useStyles = makeStyles((colors) =>
+  StyleSheet.create({
+    row: { flexDirection: 'row', gap: spacing.xs },
+    option: {
+      flex: 1,
+      alignItems: 'center',
+      paddingVertical: spacing.xs,
+      borderRadius: radius.lg,
+      borderWidth: 2,
+      borderColor: colors.border,
+      backgroundColor: colors.surface,
+    },
+    selected: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
+  }),
+);

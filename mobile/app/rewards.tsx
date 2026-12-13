@@ -4,6 +4,7 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 import { Gift, Pencil, Plus, Sparkles, Trash2 } from 'lucide-react-native';
 import { AnimatedNumber } from '@/components/ui/AnimatedNumber';
 import { AppText } from '@/components/ui/AppText';
+import { BackHeader } from '@/components/ui/BackHeader';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Screen } from '@/components/ui/Screen';
@@ -19,7 +20,7 @@ import { RewardFormSheet } from '@/features/rewards/components/RewardFormSheet';
 import { REWARD_ICONS } from '@/features/rewards/icons';
 import { useRefreshOnFocus } from '@/hooks/useRefreshOnFocus';
 import { errorMessage } from '@/services/api/errors';
-import { colors, radius, spacing } from '@/theme';
+import { makeStyles, radius, spacing, useTheme } from '@/theme';
 import type { Reward } from '@/types/api';
 
 type RewardsView = 'catalog' | 'requests';
@@ -36,6 +37,8 @@ export default function RewardsScreen() {
   const [tab, setTab] = useState<RewardsView>('catalog');
   const [editing, setEditing] = useState<Reward | null>(null);
   const [formOpen, setFormOpen] = useState(false);
+  const { colors } = useTheme();
+  const styles = useStyles();
   useRefreshOnFocus([rewards.refetch, mine.refetch, all.refetch, xp.refetch]);
 
   const requests = (manager ? all.data : mine.data) ?? [];
@@ -95,6 +98,7 @@ export default function RewardsScreen() {
 
   return (
     <Screen refreshing={refreshing} onRefresh={onRefresh}>
+      <BackHeader />
       <View style={styles.header}>
         <AppText variant="title">Шагнал</AppText>
         {manager ? (
@@ -112,7 +116,7 @@ export default function RewardsScreen() {
 
       <Card style={styles.balance}>
         <View style={styles.balanceIcon}>
-          <Sparkles size={22} color={colors.white} />
+          <Sparkles size={22} color={colors.onXp} />
         </View>
         <View style={styles.flex}>
           <AppText variant="caption" color={colors.secondary}>
@@ -182,13 +186,13 @@ export default function RewardsScreen() {
                   <Card style={[styles.reward, !r.isActive && styles.inactive]}>
                     <View style={styles.rewardRow}>
                       <View style={styles.rewardIcon}>
-                        <Icon size={24} color={colors.purple} />
+                        <Icon size={24} color={colors.rewardIcon} />
                       </View>
                       <View style={styles.flex}>
                         <AppText variant="bodyStrong" numberOfLines={2}>
                           {r.title}
                         </AppText>
-                        <AppText variant="label" color={colors.purpleText}>
+                        <AppText variant="label" color={colors.xpText}>
                           {r.xpCost} XP
                         </AppText>
                       </View>
@@ -280,6 +284,7 @@ export default function RewardsScreen() {
 }
 
 function Section({ title }: { title: string }) {
+  const styles = useStyles();
   return (
     <AppText variant="heading" style={styles.section}>
       {title}
@@ -287,32 +292,34 @@ function Section({ title }: { title: string }) {
   );
 }
 
-const styles = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  balance: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  balanceIcon: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  flex: { flex: 1 },
-  list: { gap: spacing.sm },
-  reward: { gap: spacing.xs },
-  rewardRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  rewardFooter: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  inactive: { opacity: 0.6 },
-  rewardIcon: {
-    width: 48,
-    height: 48,
-    borderRadius: radius.md,
-    backgroundColor: colors.purpleSoft,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  manage: { flexDirection: 'row', gap: spacing.lg, paddingHorizontal: spacing.xs },
-  redeem: { minWidth: 88 },
-  section: { marginTop: spacing.xs },
-});
+const useStyles = makeStyles((colors) =>
+  StyleSheet.create({
+    header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+    balance: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+    balanceIcon: {
+      width: 48,
+      height: 48,
+      borderRadius: 24,
+      backgroundColor: colors.xp,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    flex: { flex: 1 },
+    list: { gap: spacing.sm },
+    reward: { gap: spacing.xs },
+    rewardRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+    rewardFooter: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+    inactive: { opacity: 0.6 },
+    rewardIcon: {
+      width: 48,
+      height: 48,
+      borderRadius: radius.md,
+      backgroundColor: colors.rewardSoft,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    manage: { flexDirection: 'row', gap: spacing.lg, paddingHorizontal: spacing.xs },
+    redeem: { minWidth: 88 },
+    section: { marginTop: spacing.xs },
+  }),
+);

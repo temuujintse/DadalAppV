@@ -4,9 +4,11 @@ import Animated, { FadeInDown, FadeInUp } from 'react-native-reanimated';
 import { AppText } from '@/components/ui/AppText';
 import { Button } from '@/components/ui/Button';
 import { Screen } from '@/components/ui/Screen';
-import { colors, radius, spacing } from '@/theme';
+import { makeStyles, radius, spacing, useTheme } from '@/theme';
 
 export default function WelcomeScreen() {
+  const { colors } = useTheme();
+  const styles = useStyles();
   return (
     <Screen
       scroll={false}
@@ -41,17 +43,19 @@ export default function WelcomeScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  hero: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.xl },
-  badge: {
-    width: 140,
-    height: 140,
-    borderRadius: radius.xl * 2,
-    backgroundColor: colors.primarySoft,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  emoji: { fontSize: 76, lineHeight: 96 },
-  copy: { gap: spacing.sm, paddingHorizontal: spacing.sm },
-  actions: { gap: spacing.sm },
-});
+const useStyles = makeStyles((c) =>
+  StyleSheet.create({
+    hero: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.xl },
+    badge: {
+      width: 140,
+      height: 140,
+      borderRadius: radius.xl * 2,
+      backgroundColor: c.primarySoft,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    emoji: { fontSize: 76, lineHeight: 96 },
+    copy: { gap: spacing.sm, paddingHorizontal: spacing.sm },
+    actions: { gap: spacing.sm },
+  }),
+);

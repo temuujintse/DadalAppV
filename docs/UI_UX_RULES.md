@@ -7,7 +7,7 @@ Status: received from the project owner 2026-12-10. **Sections marked ⚠️ con
 |---|---|---|---|
 | C1 | Sage-green palette (§2) | Violet palette #6C63FF… (ARCHITECTURE §12, owner decision 2026-11-25), implemented in `mobile/src/theme` | ✅ Decided 2026-12-10: **Variant C colour scheme** — neutral base (light #F5F5F5-like / true dark), colour comes from the darkened habit colours (≥4.5:1), brand violet #5A52E0 used sparingly (selected day, streak, primary button, XP); replaces §2 sage and ARCHITECTURE §12 |
 | C2 | Tabs: Today · Habits · Pet · Family · Profile (§3) | Tabs: Нүүр · Дадал · Даалгавар · Гэр бүл · Шагнал (`mobile/app/(tabs)`); Pet and Profile are stack screens | ✅ Approved 2026-12-10: new 5 tabs. Quests move into Today + Pet, Rewards into Pet/Profile |
-| C3 | Animated **3D** pet (§5) | 2D vector pet: `react-native-svg` + Reanimated, 9 animation states (`mobile/src/features/pets`) | ✅ Approved 2026-12-10: 3D-rendered look delivered as **Lottie** (`lottie-react-native`, works in Expo Go); keep the 9 animation states; assets from a designer or a licensed pack |
+| C3 | Animated **3D** pet (§5) | 2D vector pet: `react-native-svg` + Reanimated, 9 animation states (`mobile/src/features/pets`) | ✅ Revised 2026-12-10 after Lottie research (no ready-made pack fits; custom commission $1.5–4k): **improve the current SVG fox to a 3D look** (gradients, rim light, soft shadow) with react-native-svg + Reanimated; keep the 9 states; no new library. Lottie/commission may be revisited later |
 | C4 | Figma UI Kit before implementation (§10) | No Figma file exists in the project | ✅ Approved 2026-12-10: UI Kit is built as a claude.ai Design System + Design canvas instead of Figma |
 
 ## Product design direction

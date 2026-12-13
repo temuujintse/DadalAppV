@@ -3,10 +3,12 @@ import { useReducedMotion } from 'react-native-reanimated';
 import { AppText } from '@/components/ui/AppText';
 import { Card } from '@/components/ui/Card';
 import { setMotionPreference, useMotionStore } from '@/store/motion.store';
-import { colors, spacing } from '@/theme';
+import { makeStyles, spacing, useTheme } from '@/theme';
 
 /** In-app Reduce Motion option (spec 6.5). The system setting always wins when it is on. */
 export function MotionCard() {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const system = useReducedMotion();
   const reduce = useMotionStore((s) => s.preference === 'reduce');
   const label = 'Хөдөлгөөн багасгах';
@@ -34,7 +36,9 @@ export function MotionCard() {
   );
 }
 
-const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  text: { flex: 1, gap: 2 },
-});
+const useStyles = makeStyles((c) =>
+  StyleSheet.create({
+    row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+    text: { flex: 1, gap: 2 },
+  }),
+);

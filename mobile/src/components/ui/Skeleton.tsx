@@ -8,7 +8,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { useIsOnline } from '@/services/offline/connectivity';
-import { colors, radius, spacing } from '@/theme';
+import { makeStyles, radius, spacing } from '@/theme';
 import { LoadingState } from './StateViews';
 
 /** Placeholder block that gently pulses (static under Reduce Motion). */
@@ -21,6 +21,7 @@ export function Skeleton({
   height?: number;
   rounded?: number;
 }) {
+  const styles = useStyles();
   const reduceMotion = useReduceMotion();
   const opacity = useSharedValue(1);
 
@@ -43,6 +44,7 @@ export function Skeleton({
 
 /** Shape of a habit / quest / reward row while its list loads. */
 export function SkeletonRow({ trailing = true }: { trailing?: boolean }) {
+  const styles = useStyles();
   return (
     <View style={styles.row}>
       <Skeleton width={44} height={44} rounded={radius.md} />
@@ -60,6 +62,7 @@ export function SkeletonRow({ trailing = true }: { trailing?: boolean }) {
  * of pulsing forever (queries pause while offline).
  */
 export function ListSkeleton({ rows = 3, trailing }: { rows?: number; trailing?: boolean }) {
+  const styles = useStyles();
   const online = useIsOnline();
   if (!online) return <LoadingState />;
   return (
@@ -76,16 +79,18 @@ export function ListSkeleton({ rows = 3, trailing }: { rows?: number; trailing?:
   );
 }
 
-const styles = StyleSheet.create({
-  block: { backgroundColor: colors.border },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    padding: spacing.md,
-  },
-  lines: { flex: 1, gap: spacing.xs },
-  list: { gap: spacing.sm },
-});
+const useStyles = makeStyles((c) =>
+  StyleSheet.create({
+    block: { backgroundColor: c.border },
+    row: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.md,
+      backgroundColor: c.surface,
+      borderRadius: radius.lg,
+      padding: spacing.md,
+    },
+    lines: { flex: 1, gap: spacing.xs },
+    list: { gap: spacing.sm },
+  }),
+);

@@ -1,5 +1,5 @@
 import { StyleSheet, View } from 'react-native';
-import { colors, radius, spacing } from '@/theme';
+import { makeStyles, radius, spacing } from '@/theme';
 import { AppText } from './AppText';
 import { FAMILY_AVATARS, USER_AVATARS } from './Avatar';
 import { PressableScale } from './PressableScale';
@@ -13,6 +13,7 @@ export function AvatarPicker({
   value: string;
   onChange: (key: string) => void;
 }) {
+  const styles = useStyles();
   const options = Object.entries(kind === 'user' ? USER_AVATARS : FAMILY_AVATARS);
   return (
     <View style={styles.grid} accessibilityRole="radiogroup">
@@ -37,18 +38,20 @@ export function AvatarPicker({
   );
 }
 
-const styles = StyleSheet.create({
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  cell: {
-    width: 56,
-    height: 56,
-    borderRadius: radius.md,
-    backgroundColor: colors.surface,
-    borderWidth: 2,
-    borderColor: colors.border,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  selected: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
-  emoji: { fontSize: 28, lineHeight: 36 },
-});
+const useStyles = makeStyles((c) =>
+  StyleSheet.create({
+    grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+    cell: {
+      width: 56,
+      height: 56,
+      borderRadius: radius.md,
+      backgroundColor: c.surface,
+      borderWidth: 2,
+      borderColor: c.border,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    selected: { borderColor: c.primary, backgroundColor: c.primarySoft },
+    emoji: { fontSize: 28, lineHeight: 36 },
+  }),
+);

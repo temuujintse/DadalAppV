@@ -3,7 +3,7 @@ import { AppState, Linking, StyleSheet, Switch, View } from 'react-native';
 import { AppText } from '@/components/ui/AppText';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
-import { colors, spacing } from '@/theme';
+import { makeStyles, spacing, useTheme } from '@/theme';
 import { NotificationPrefs, setNotificationPref, useNotificationPrefs } from '../prefs.store';
 import { getPermission, PermissionState, requestPermission } from '../push';
 
@@ -23,6 +23,8 @@ const ROWS: { key: keyof NotificationPrefs; label: string; hint: string }[] = [
 
 /** Profile section: notification permission + what to be notified about. */
 export function NotificationsCard() {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const prefs = useNotificationPrefs();
   const [permission, setPermission] = useState<PermissionState>('undetermined');
 
@@ -47,7 +49,11 @@ export function NotificationsCard() {
           <AppText variant="caption" color={colors.warningText}>
             Мэдэгдлийг утасны тохиргоонд хаасан байна. Сануулга авахын тулд зөвшөөрнө үү.
           </AppText>
-          <Button title="Тохиргоо нээх" variant="secondary" onPress={() => void Linking.openSettings()} />
+          <Button
+            title="Тохиргоо нээх"
+            variant="secondary"
+            onPress={() => void Linking.openSettings()}
+          />
         </View>
       ) : null}
       {ROWS.map((r) => (
@@ -71,8 +77,10 @@ export function NotificationsCard() {
   );
 }
 
-const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  text: { flex: 1, gap: 2 },
-  denied: { gap: spacing.xs },
-});
+const useStyles = makeStyles((c) =>
+  StyleSheet.create({
+    row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+    text: { flex: 1, gap: 2 },
+    denied: { gap: spacing.xs },
+  }),
+);

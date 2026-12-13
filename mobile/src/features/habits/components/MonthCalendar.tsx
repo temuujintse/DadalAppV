@@ -1,6 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 import { AppText } from '@/components/ui/AppText';
-import { colors, spacing } from '@/theme';
+import { spacing, useTheme } from '@/theme';
 import type { HabitCalendar } from '@/types/api';
 import { WEEKDAYS } from '../constants';
 
@@ -26,6 +26,8 @@ export function monthTitle(month: string): string {
 
 /** Monday-first month grid. Done = filled habit colour, missed = soft dot, today = ring. */
 export function MonthCalendar({ calendar, color }: { calendar: HabitCalendar; color: string }) {
+  const { colors, habit } = useTheme();
+  const h = habit(color);
   const first = new Date(`${calendar.days[0].date}T00:00:00Z`).getUTCDay(); // 0 = Sun
   const leading = (first + 6) % 7; // Monday-first offset
   const cells: (HabitCalendar['days'][number] | null)[] = [
@@ -62,15 +64,15 @@ export function MonthCalendar({ calendar, color }: { calendar: HabitCalendar; co
                 <View
                   style={[
                     styles.dayCircle,
-                    day.isCompleted && { backgroundColor: color },
-                    isToday && !day.isCompleted && { borderWidth: 2, borderColor: color },
+                    day.isCompleted && { backgroundColor: h.fill },
+                    isToday && !day.isCompleted && { borderWidth: 2, borderColor: h.fill },
                   ]}
                 >
                   <AppText
                     variant="caption"
                     color={
                       day.isCompleted
-                        ? colors.white
+                        ? h.onFill
                         : day.isScheduled && !day.isFuture
                           ? colors.text
                           : colors.secondary
@@ -81,7 +83,7 @@ export function MonthCalendar({ calendar, color }: { calendar: HabitCalendar; co
                 </View>
                 {missed ? <View style={[styles.dot, { backgroundColor: colors.border }]} /> : null}
                 {day.isScheduled && day.isFuture ? (
-                  <View style={[styles.dot, { backgroundColor: `${color}66` }]} />
+                  <View style={[styles.dot, styles.futureDot, { backgroundColor: h.fill }]} />
                 ) : null}
               </View>
             );
@@ -104,4 +106,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   dot: { width: 5, height: 5, borderRadius: 3, marginTop: 2 },
+  futureDot: { opacity: 0.4 },
 });

@@ -12,13 +12,14 @@ import { TextField } from '@/components/ui/TextField';
 import { useRegister } from '@/features/auth/api';
 import { RegisterForm, registerSchema } from '@/features/auth/schemas';
 import { ApiError, errorMessage } from '@/services/api/errors';
-import { colors, spacing } from '@/theme';
+import { spacing, useTheme } from '@/theme';
 import { applyServerFieldErrors } from '@/utils/form-errors';
 
 const FIELDS = ['displayName', 'email', 'password'] as const;
 
 export default function RegisterScreen() {
   const register = useRegister();
+  const { colors } = useTheme();
   const emailRef = useRef<TextInputInstance>(null);
   const passwordRef = useRef<TextInputInstance>(null);
   const { control, handleSubmit, formState, setError } = useForm<RegisterForm>({

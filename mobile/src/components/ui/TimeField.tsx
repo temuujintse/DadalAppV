@@ -1,7 +1,7 @@
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { BellRing, X } from 'lucide-react-native';
-import { colors, radius, spacing } from '@/theme';
+import { makeStyles, radius, spacing, useTheme } from '@/theme';
 import { AppText } from './AppText';
 
 /** "HH:mm" ⇄ today's Date at that time. */
@@ -31,6 +31,8 @@ export function TimeField({
   defaultTime?: string;
   hint?: string;
 }) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const current = toDate(value ?? defaultTime);
   const openAndroid = () =>
     DateTimePickerAndroid.open({
@@ -85,19 +87,21 @@ export function TimeField({
   );
 }
 
-const styles = StyleSheet.create({
-  container: { gap: spacing.xs },
-  field: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    minHeight: 52,
-    paddingHorizontal: spacing.md,
-    borderRadius: radius.md,
-    borderWidth: 1.5,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-  },
-  flex: { flex: 1, paddingVertical: spacing.sm },
-  iosPicker: { flex: 1, alignItems: 'flex-start' },
-});
+const useStyles = makeStyles((c) =>
+  StyleSheet.create({
+    container: { gap: spacing.xs },
+    field: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
+      minHeight: 52,
+      paddingHorizontal: spacing.md,
+      borderRadius: radius.md,
+      borderWidth: 1.5,
+      borderColor: c.borderStrong,
+      backgroundColor: c.surface,
+    },
+    flex: { flex: 1, paddingVertical: spacing.sm },
+    iosPicker: { flex: 1, alignItems: 'flex-start' },
+  }),
+);

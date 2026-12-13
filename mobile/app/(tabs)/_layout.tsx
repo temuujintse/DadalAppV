@@ -1,13 +1,18 @@
 import * as Haptics from 'expo-haptics';
 import { Tabs } from 'expo-router/js-tabs';
-import { Gift, Home, ListChecks, Target, Users } from 'lucide-react-native';
+import { CalendarCheck, ListChecks, PawPrint, UserRound, Users } from 'lucide-react-native';
 import { useNotificationsRuntime } from '@/features/notifications/hooks';
-import { colors, fonts, motion } from '@/theme';
+import { fontWeights, motion, useTheme } from '@/theme';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 
-/** Bottom tabs in spec order: Home, Habits, Quests, Family, Rewards. */
+/**
+ * Bottom tabs (owner decision C2, 2026-12-10): Өнөөдөр · Дадал · Pet · Гэр бүл · Профайл.
+ * Route names keep their URLs (`/home`, `/pet`, `/profile`) so deep links and notification
+ * routes keep working. Quests and rewards are stack screens (`/quests`, `/rewards`).
+ */
 export default function TabsLayout() {
   const reduceMotion = useReduceMotion();
+  const { colors } = useTheme();
   useNotificationsRuntime();
 
   return (
@@ -15,11 +20,12 @@ export default function TabsLayout() {
       screenListeners={{ tabPress: () => void Haptics.selectionAsync() }}
       screenOptions={{
         headerShown: false,
+        lazy: true,
         animation: reduceMotion ? 'none' : 'fade',
         transitionSpec: { animation: 'timing', config: { duration: motion.tab } },
-        tabBarActiveTintColor: colors.primary,
+        tabBarActiveTintColor: colors.primaryText,
         tabBarInactiveTintColor: colors.secondary,
-        tabBarLabelStyle: { fontFamily: fonts.bold, fontSize: 12 },
+        tabBarLabelStyle: { fontWeight: fontWeights.bold, fontSize: 12 },
         tabBarStyle: {
           backgroundColor: colors.surface,
           borderTopColor: colors.border,
@@ -30,8 +36,8 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="home"
         options={{
-          title: 'Нүүр',
-          tabBarIcon: ({ color, size }) => <Home color={color} size={size} />,
+          title: 'Өнөөдөр',
+          tabBarIcon: ({ color, size }) => <CalendarCheck color={color} size={size} />,
         }}
       />
       <Tabs.Screen
@@ -42,10 +48,10 @@ export default function TabsLayout() {
         }}
       />
       <Tabs.Screen
-        name="quests"
+        name="pet"
         options={{
-          title: 'Даалгавар',
-          tabBarIcon: ({ color, size }) => <Target color={color} size={size} />,
+          title: 'Pet',
+          tabBarIcon: ({ color, size }) => <PawPrint color={color} size={size} />,
         }}
       />
       <Tabs.Screen
@@ -56,10 +62,10 @@ export default function TabsLayout() {
         }}
       />
       <Tabs.Screen
-        name="rewards"
+        name="profile"
         options={{
-          title: 'Шагнал',
-          tabBarIcon: ({ color, size }) => <Gift color={color} size={size} />,
+          title: 'Профайл',
+          tabBarIcon: ({ color, size }) => <UserRound color={color} size={size} />,
         }}
       />
     </Tabs>

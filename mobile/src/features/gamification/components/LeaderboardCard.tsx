@@ -8,7 +8,7 @@ import { Segmented } from '@/components/ui/Segmented';
 import { ListSkeleton } from '@/components/ui/Skeleton';
 import { InlineError } from '@/components/ui/StateViews';
 import { errorMessage } from '@/services/api/errors';
-import { colors, radius, spacing } from '@/theme';
+import { makeStyles, radius, spacing, useTheme } from '@/theme';
 import type { LeaderboardPeriod } from '@/types/api';
 import { useLeaderboard } from '../api';
 
@@ -16,6 +16,8 @@ const MEDALS = ['🥇', '🥈', '🥉'];
 
 /** In-family leaderboard. Shows a gentle note (not a ranking) when the family turned it off. */
 export function LeaderboardCard() {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const [period, setPeriod] = useState<LeaderboardPeriod>('week');
   const board = useLeaderboard(period);
 
@@ -72,17 +74,19 @@ export function LeaderboardCard() {
   );
 }
 
-const styles = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    padding: spacing.xs,
-    borderRadius: radius.md,
-  },
-  me: { backgroundColor: colors.primarySoft },
-  rank: { width: 28, fontSize: 18 },
-  flex: { flex: 1 },
-  disabled: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-});
+const useStyles = makeStyles((colors) =>
+  StyleSheet.create({
+    header: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+    row: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
+      padding: spacing.xs,
+      borderRadius: radius.md,
+    },
+    me: { backgroundColor: colors.primarySoft },
+    rank: { width: 28, fontSize: 18 },
+    flex: { flex: 1 },
+    disabled: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  }),
+);

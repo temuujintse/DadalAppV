@@ -6,13 +6,15 @@ import { Avatar } from '@/components/ui/Avatar';
 import { Button } from '@/components/ui/Button';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { errorMessage } from '@/services/api/errors';
-import { colors, radius, spacing } from '@/theme';
+import { makeStyles, radius, spacing, useTheme } from '@/theme';
 import type { Quest } from '@/types/api';
 import { useClaimQuest } from '../api';
 import { QUEST_ICONS } from '../icons';
 
 /** Purple is the quest accent (design tokens: Purple = quests & special rewards). */
 export function QuestCard({ quest }: { quest: Quest }) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const claim = useClaimQuest();
   const Icon = QUEST_ICONS[quest.icon] ?? Target;
   const claimed = quest.status === 'CLAIMED';
@@ -35,9 +37,9 @@ export function QuestCard({ quest }: { quest: Quest }) {
       <View style={styles.row}>
         <View style={[styles.icon, claimed && styles.iconClaimed]}>
           {claimed ? (
-            <Check size={22} color={colors.white} strokeWidth={3} />
+            <Check size={22} color={colors.onSuccess} strokeWidth={3} />
           ) : (
-            <Icon size={22} color={colors.purple} />
+            <Icon size={22} color={colors.rewardIcon} />
           )}
         </View>
         <View style={styles.text}>
@@ -48,7 +50,7 @@ export function QuestCard({ quest }: { quest: Quest }) {
             {quest.description}
           </AppText>
         </View>
-        <AppText variant="label" color={colors.purpleText}>
+        <AppText variant="label" color={colors.xpText}>
           {reward}
         </AppText>
       </View>
@@ -57,7 +59,7 @@ export function QuestCard({ quest }: { quest: Quest }) {
         <View style={styles.flex}>
           <ProgressBar
             progress={quest.progress / quest.target}
-            color={claimed ? colors.success : colors.purple}
+            color={claimed ? colors.success : colors.xpBar}
             height={8}
           />
         </View>
@@ -81,7 +83,11 @@ export function QuestCard({ quest }: { quest: Quest }) {
         />
       ) : claimed && quest.claimedBy ? (
         <View style={styles.claimer}>
-          <Avatar avatarKey={quest.claimedBy.avatarKey} photoUrl={quest.claimedBy.photoUrl} size={22} />
+          <Avatar
+            avatarKey={quest.claimedBy.avatarKey}
+            photoUrl={quest.claimedBy.photoUrl}
+            size={22}
+          />
           <AppText variant="caption" color={colors.successText}>
             {quest.scope === 'FAMILY'
               ? `${quest.claimedBy.displayName} шагналыг авсан`
@@ -93,29 +99,31 @@ export function QuestCard({ quest }: { quest: Quest }) {
   );
 }
 
-const styles = StyleSheet.create({
-  card: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    padding: spacing.md,
-    gap: spacing.sm,
-    borderWidth: 1.5,
-    borderColor: 'transparent',
-  },
-  ready: { borderColor: colors.purple, backgroundColor: colors.purpleSoft },
-  claimed: { opacity: 0.8 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  icon: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: colors.purpleSoft,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  iconClaimed: { backgroundColor: colors.success },
-  text: { flex: 1, gap: 2 },
-  progressRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  flex: { flex: 1 },
-  claimer: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-});
+const useStyles = makeStyles((colors) =>
+  StyleSheet.create({
+    card: {
+      backgroundColor: colors.surface,
+      borderRadius: radius.lg,
+      padding: spacing.md,
+      gap: spacing.sm,
+      borderWidth: 1.5,
+      borderColor: 'transparent',
+    },
+    ready: { borderColor: colors.reward, backgroundColor: colors.rewardSoft },
+    claimed: { opacity: 0.8 },
+    row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+    icon: {
+      width: 44,
+      height: 44,
+      borderRadius: 22,
+      backgroundColor: colors.rewardSoft,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    iconClaimed: { backgroundColor: colors.success },
+    text: { flex: 1, gap: 2 },
+    progressRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+    flex: { flex: 1 },
+    claimer: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  }),
+);

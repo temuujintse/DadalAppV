@@ -15,11 +15,13 @@ import { useAchievements, useMyGamification, useXpHistory } from '@/features/gam
 import { ACHIEVEMENT_ICONS } from '@/features/gamification/icons';
 import { useRefreshOnFocus } from '@/hooks/useRefreshOnFocus';
 import { errorMessage } from '@/services/api/errors';
-import { colors, radius, spacing } from '@/theme';
+import { makeStyles, radius, spacing, useTheme } from '@/theme';
 import type { Achievement, XpTransaction } from '@/types/api';
 
 /** Personal progress: level, stats, achievements and the XP ledger. */
 export default function ProgressScreen() {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const me = useMyGamification();
   const achievements = useAchievements();
   const history = useXpHistory();
@@ -63,8 +65,8 @@ export default function ProgressScreen() {
       <Animated.View entering={FadeInDown.duration(300)}>
         <Card style={styles.hero}>
           <View style={styles.levelBubble}>
-            <Sparkles size={20} color={colors.white} />
-            <AppText variant="display" color={colors.white}>
+            <Sparkles size={20} color={colors.onXp} />
+            <AppText variant="display" color={colors.onXp}>
               {g.level}
             </AppText>
           </View>
@@ -74,6 +76,7 @@ export default function ProgressScreen() {
           <AnimatedNumber value={g.lifetimeXP} variant="title" suffix=" XP" />
           <ProgressBar
             progress={g.xpIntoLevel / g.xpForNextLevel}
+            color={colors.xpBar}
             accessibilityLabel={`Дараагийн түвшин хүртэл ${g.xpIntoLevel} / ${g.xpForNextLevel} XP`}
           />
           <AppText variant="caption" color={colors.secondary}>
@@ -125,6 +128,8 @@ export default function ProgressScreen() {
 }
 
 function Stat({ label, value, suffix = '' }: { label: string; value: number; suffix?: string }) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   return (
     <Card style={styles.stat}>
       <AppText variant="caption" color={colors.secondary}>
@@ -139,6 +144,8 @@ function Stat({ label, value, suffix = '' }: { label: string; value: number; suf
 }
 
 function AchievementTile({ achievement: a }: { achievement: Achievement }) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const unlocked = Boolean(a.unlockedAt);
   const Icon = ACHIEVEMENT_ICONS[a.icon] ?? Trophy;
   return (
@@ -152,11 +159,11 @@ function AchievementTile({ achievement: a }: { achievement: Achievement }) {
       <View
         style={[
           styles.tileIcon,
-          { backgroundColor: unlocked ? colors.purple : colors.surfaceMuted },
+          { backgroundColor: unlocked ? colors.reward : colors.surfaceMuted },
         ]}
       >
         {unlocked ? (
-          <Icon size={22} color={colors.white} />
+          <Icon size={22} color={colors.onReward} />
         ) : (
           <Lock size={18} color={colors.secondary} />
         )}
@@ -165,12 +172,12 @@ function AchievementTile({ achievement: a }: { achievement: Achievement }) {
         {a.title}
       </AppText>
       {unlocked ? (
-        <AppText variant="caption" color={colors.purpleText}>
+        <AppText variant="caption" color={colors.xpText}>
           +{a.xpReward} XP
         </AppText>
       ) : (
         <View style={styles.tileProgress}>
-          <ProgressBar progress={a.progress / a.threshold} height={6} color={colors.purple} />
+          <ProgressBar progress={a.progress / a.threshold} height={6} color={colors.xpBar} />
           <AppText variant="caption" color={colors.secondary}>
             {a.progress} / {a.threshold}
           </AppText>
@@ -181,6 +188,8 @@ function AchievementTile({ achievement: a }: { achievement: Achievement }) {
 }
 
 function HistoryRow({ tx, last }: { tx: XpTransaction; last: boolean }) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const positive = tx.amount > 0;
   const date = new Date(tx.createdAt);
   return (
@@ -202,46 +211,48 @@ function HistoryRow({ tx, last }: { tx: XpTransaction; last: boolean }) {
   );
 }
 
-const styles = StyleSheet.create({
-  hero: { alignItems: 'center', gap: spacing.xs },
-  levelBubble: {
-    width: 88,
-    height: 88,
-    borderRadius: 44,
-    backgroundColor: colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  statsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  stat: { flexBasis: '47%', flexGrow: 1, gap: spacing.xxs },
-  sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  achievementGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  tile: {
-    flexBasis: '30%',
-    flexGrow: 1,
-    alignItems: 'center',
-    gap: spacing.xxs,
-    padding: spacing.sm,
-    borderRadius: radius.lg,
-    backgroundColor: colors.surface,
-    opacity: 0.8,
-  },
-  tileUnlocked: { opacity: 1, borderWidth: 1.5, borderColor: colors.purpleSoft },
-  tileIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  tileProgress: { alignSelf: 'stretch', alignItems: 'center', gap: 2 },
-  history: { gap: 0, paddingVertical: spacing.xs },
-  historyRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    paddingVertical: spacing.sm,
-  },
-  historyDivider: { borderBottomWidth: 1, borderBottomColor: colors.border },
-  flex: { flex: 1 },
-});
+const useStyles = makeStyles((colors) =>
+  StyleSheet.create({
+    hero: { alignItems: 'center', gap: spacing.xs },
+    levelBubble: {
+      width: 88,
+      height: 88,
+      borderRadius: 44,
+      backgroundColor: colors.xp,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    statsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+    stat: { flexBasis: '47%', flexGrow: 1, gap: spacing.xxs },
+    sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+    achievementGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+    tile: {
+      flexBasis: '30%',
+      flexGrow: 1,
+      alignItems: 'center',
+      gap: spacing.xxs,
+      padding: spacing.sm,
+      borderRadius: radius.lg,
+      backgroundColor: colors.surface,
+      opacity: 0.8,
+    },
+    tileUnlocked: { opacity: 1, borderWidth: 1.5, borderColor: colors.rewardSoft },
+    tileIcon: {
+      width: 44,
+      height: 44,
+      borderRadius: 22,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    tileProgress: { alignSelf: 'stretch', alignItems: 'center', gap: 2 },
+    history: { gap: 0, paddingVertical: spacing.xs },
+    historyRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
+      paddingVertical: spacing.sm,
+    },
+    historyDivider: { borderBottomWidth: 1, borderBottomColor: colors.border },
+    flex: { flex: 1 },
+  }),
+);

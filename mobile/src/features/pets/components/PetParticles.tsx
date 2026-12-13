@@ -55,7 +55,10 @@ const SPECS: Partial<Record<PetAnimationState, ParticleSpec[]>> = {
   ],
 };
 
-/** Floating emoji particles for the current state (decorative, hidden from screen readers). */
+/**
+ * Floating emoji particles for the current state (decorative, hidden from screen readers).
+ * Each one rises, fans out sideways and tilts — all on the UI thread.
+ */
 export function PetParticles({
   state,
   size,
@@ -75,13 +78,30 @@ export function PetParticles({
       importantForAccessibility="no-hide-descendants"
     >
       {(reduceMotion ? specs.slice(0, 1) : specs).map((s, i) => (
-        <Particle key={`${state}-${i}`} spec={s} size={size} still={reduceMotion} />
+        <Particle
+          key={`${state}-${i}`}
+          spec={s}
+          size={size}
+          still={reduceMotion}
+          drift={i % 2 === 0 ? -1 : 1}
+        />
       ))}
     </View>
   );
 }
 
-function Particle({ spec, size, still }: { spec: ParticleSpec; size: number; still: boolean }) {
+function Particle({
+  spec,
+  size,
+  still,
+  drift,
+}: {
+  spec: ParticleSpec;
+  size: number;
+  still: boolean;
+  /** sideways drift direction, so neighbouring particles fan out */
+  drift: -1 | 1;
+}) {
   const progress = useSharedValue(still ? 0.3 : 0);
 
   useEffect(() => {
@@ -98,7 +118,9 @@ function Particle({ spec, size, still }: { spec: ParticleSpec; size: number; sti
   const style = useAnimatedStyle(() => ({
     opacity: still ? 1 : progress.get() < 0.15 ? progress.get() / 0.15 : 1 - progress.get(),
     transform: [
+      { translateX: drift * Math.sin(progress.get() * Math.PI) * size * 0.04 },
       { translateY: -progress.get() * size * 0.18 },
+      { rotate: `${drift * progress.get() * 14}deg` },
       { scale: 0.7 + progress.get() * 0.5 },
     ],
   }));

@@ -12,11 +12,13 @@ import { TextField } from '@/components/ui/TextField';
 import { useLogin } from '@/features/auth/api';
 import { LoginForm, loginSchema } from '@/features/auth/schemas';
 import { errorMessage } from '@/services/api/errors';
-import { colors, radius, spacing } from '@/theme';
+import { makeStyles, radius, spacing, useTheme } from '@/theme';
 
 export default function LoginScreen() {
   const params = useLocalSearchParams<{ email?: string; reset?: string }>();
   const login = useLogin();
+  const { colors } = useTheme();
+  const styles = useStyles();
   const passwordRef = useRef<TextInputInstance>(null);
   const { control, handleSubmit, formState } = useForm<LoginForm>({
     resolver: zodResolver(loginSchema),
@@ -108,13 +110,15 @@ export default function LoginScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  header: { gap: spacing.xs },
-  switchRow: { flexDirection: 'row', gap: spacing.xs, justifyContent: 'center' },
-  forgot: { alignSelf: 'flex-end', paddingVertical: spacing.xs },
-  success: {
-    backgroundColor: colors.successSoft,
-    borderRadius: radius.md,
-    padding: spacing.md,
-  },
-});
+const useStyles = makeStyles((c) =>
+  StyleSheet.create({
+    header: { gap: spacing.xs },
+    switchRow: { flexDirection: 'row', gap: spacing.xs, justifyContent: 'center' },
+    forgot: { alignSelf: 'flex-end', paddingVertical: spacing.xs },
+    success: {
+      backgroundColor: c.successSoft,
+      borderRadius: radius.md,
+      padding: spacing.md,
+    },
+  }),
+);

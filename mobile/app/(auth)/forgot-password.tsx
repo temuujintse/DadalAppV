@@ -11,12 +11,13 @@ import { TextField } from '@/components/ui/TextField';
 import { useForgotPassword } from '@/features/auth/api';
 import { ForgotForm, forgotSchema } from '@/features/auth/schemas';
 import { errorMessage } from '@/services/api/errors';
-import { colors, spacing } from '@/theme';
+import { spacing, useTheme } from '@/theme';
 
 /** Step 1 of password reset: e-mail a 6-digit code. */
 export default function ForgotPasswordScreen() {
   const params = useLocalSearchParams<{ email?: string }>();
   const forgot = useForgotPassword();
+  const { colors } = useTheme();
   const { control, handleSubmit, formState } = useForm<ForgotForm>({
     resolver: zodResolver(forgotSchema),
     defaultValues: { email: params.email ?? '' },

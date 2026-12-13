@@ -21,10 +21,12 @@ import { LeaderboardCard } from '@/features/gamification/components/LeaderboardC
 import { levelProgress } from '@/features/gamification/level';
 import { useRefreshOnFocus } from '@/hooks/useRefreshOnFocus';
 import { errorMessage } from '@/services/api/errors';
-import { colors, radius, spacing } from '@/theme';
+import { makeStyles, radius, spacing, useTheme } from '@/theme';
 import type { FamilyMember } from '@/types/api';
 
 export default function FamilyScreen() {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const family = useFamily();
   const members = useMembers();
   const leave = useRemoveMember();
@@ -178,6 +180,8 @@ export default function FamilyScreen() {
 }
 
 function MemberRow({ member, onPress }: { member: FamilyMember; onPress?: () => void }) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const content = (
     <>
       <Avatar avatarKey={member.avatarKey} photoUrl={member.photoUrl} size={44} />
@@ -212,23 +216,25 @@ function MemberRow({ member, onPress }: { member: FamilyMember; onPress?: () => 
   );
 }
 
-const styles = StyleSheet.create({
-  hero: { alignItems: 'center', gap: spacing.xs },
-  heroTitle: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-  sectionHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  list: { gap: spacing.xs },
-  memberRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    backgroundColor: colors.surface,
-    borderRadius: radius.md,
-    padding: spacing.md,
-  },
-  memberText: { flex: 1, gap: spacing.xxs },
-  badgeRow: { flexDirection: 'row' },
-});
+const useStyles = makeStyles((c) =>
+  StyleSheet.create({
+    hero: { alignItems: 'center', gap: spacing.xs },
+    heroTitle: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+    sectionHeader: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+    },
+    list: { gap: spacing.xs },
+    memberRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.md,
+      backgroundColor: c.surface,
+      borderRadius: radius.md,
+      padding: spacing.md,
+    },
+    memberText: { flex: 1, gap: spacing.xxs },
+    badgeRow: { flexDirection: 'row' },
+  }),
+);

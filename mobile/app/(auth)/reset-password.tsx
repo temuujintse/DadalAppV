@@ -13,12 +13,13 @@ import { TextField } from '@/components/ui/TextField';
 import { useForgotPassword, useResetPassword } from '@/features/auth/api';
 import { ResetForm, resetSchema } from '@/features/auth/schemas';
 import { errorMessage } from '@/services/api/errors';
-import { colors, spacing } from '@/theme';
+import { spacing, useTheme } from '@/theme';
 
 /** Step 2 of password reset: the e-mailed code + a new password. */
 export default function ResetPasswordScreen() {
   const { email = '' } = useLocalSearchParams<{ email?: string }>();
   const reset = useResetPassword();
+  const { colors } = useTheme();
   const resend = useForgotPassword();
   const passwordRef = useRef<TextInputInstance>(null);
   const confirmRef = useRef<TextInputInstance>(null);
@@ -48,9 +49,7 @@ export default function ResetPasswordScreen() {
   return (
     <Screen
       edges={['top', 'bottom', 'left', 'right']}
-      footer={
-        <Button title="Нууц үг шинэчлэх" onPress={onSubmit} loading={reset.isPending} />
-      }
+      footer={<Button title="Нууц үг шинэчлэх" onPress={onSubmit} loading={reset.isPending} />}
     >
       <BackHeader />
       <View style={styles.header}>

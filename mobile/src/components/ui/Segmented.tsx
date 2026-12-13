@@ -2,7 +2,7 @@ import * as Haptics from 'expo-haptics';
 import { useEffect, useState } from 'react';
 import { LayoutChangeEvent, StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
-import { colors, motion, radius, spacing } from '@/theme';
+import { makeStyles, motion, radius, spacing, useTheme } from '@/theme';
 import { AppText } from './AppText';
 import { PressableScale } from './PressableScale';
 
@@ -30,6 +30,8 @@ export function Segmented<T extends string>({
   onChange: (value: T) => void;
   accessibilityLabel?: string;
 }) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const [trackWidth, setTrackWidth] = useState(0);
   const index = Math.max(
     0,
@@ -81,29 +83,31 @@ export function Segmented<T extends string>({
   );
 }
 
-const styles = StyleSheet.create({
-  track: {
-    flexDirection: 'row',
-    backgroundColor: colors.surfaceMuted,
-    borderRadius: radius.md,
-    padding: PAD,
-    gap: GAP,
-  },
-  pill: {
-    position: 'absolute',
-    top: PAD,
-    bottom: PAD,
-    left: PAD,
-    borderRadius: radius.sm,
-    backgroundColor: colors.surface,
-  },
-  item: {
-    flex: 1,
-    minHeight: 44,
-    borderRadius: radius.sm,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: spacing.xs,
-  },
-  disabled: { opacity: 0.4 },
-});
+const useStyles = makeStyles((c) =>
+  StyleSheet.create({
+    track: {
+      flexDirection: 'row',
+      backgroundColor: c.surfaceMuted,
+      borderRadius: radius.md,
+      padding: PAD,
+      gap: GAP,
+    },
+    pill: {
+      position: 'absolute',
+      top: PAD,
+      bottom: PAD,
+      left: PAD,
+      borderRadius: radius.sm,
+      backgroundColor: c.surface,
+    },
+    item: {
+      flex: 1,
+      minHeight: 44,
+      borderRadius: radius.sm,
+      alignItems: 'center',
+      justifyContent: 'center',
+      paddingHorizontal: spacing.xs,
+    },
+    disabled: { opacity: 0.4 },
+  }),
+);

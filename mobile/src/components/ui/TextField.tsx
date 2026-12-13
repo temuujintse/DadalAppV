@@ -8,7 +8,7 @@ import {
   View,
 } from 'react-native';
 import { Eye, EyeOff } from 'lucide-react-native';
-import { colors, fonts, radius, spacing } from '@/theme';
+import { fontWeights, makeStyles, radius, spacing, useTheme } from '@/theme';
 import { AppText } from './AppText';
 
 export interface TextFieldProps extends TextInputProps {
@@ -31,10 +31,12 @@ export function TextField({
   accessibilityLabel,
   ...rest
 }: TextFieldProps) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const [focused, setFocused] = useState(false);
   const [hidden, setHidden] = useState(secure);
 
-  const borderColor = error ? colors.error : focused ? colors.primary : colors.border;
+  const borderColor = error ? colors.error : focused ? colors.primary : colors.borderStrong;
 
   return (
     <View style={styles.container}>
@@ -49,7 +51,7 @@ export function TextField({
           {...rest}
           accessibilityLabel={accessibilityLabel || label}
           secureTextEntry={hidden}
-          placeholderTextColor="#A3AEC0"
+          placeholderTextColor={colors.placeholder}
           maxFontSizeMultiplier={1.6}
           onFocus={(e) => {
             setFocused(true);
@@ -89,23 +91,25 @@ export function TextField({
   );
 }
 
-const styles = StyleSheet.create({
-  container: { gap: spacing.xs },
-  inputWrap: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: colors.surface,
-    borderRadius: radius.md,
-    borderWidth: 1.5,
-    paddingHorizontal: spacing.md,
-    minHeight: 52,
-    gap: spacing.xs,
-  },
-  input: {
-    flex: 1,
-    fontFamily: fonts.semibold,
-    fontSize: 16,
-    color: colors.text,
-    paddingVertical: spacing.sm,
-  },
-});
+const useStyles = makeStyles((c) =>
+  StyleSheet.create({
+    container: { gap: spacing.xs },
+    inputWrap: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: c.surface,
+      borderRadius: radius.md,
+      borderWidth: 1.5,
+      paddingHorizontal: spacing.md,
+      minHeight: 52,
+      gap: spacing.xs,
+    },
+    input: {
+      flex: 1,
+      fontWeight: fontWeights.semibold,
+      fontSize: 16,
+      color: c.text,
+      paddingVertical: spacing.sm,
+    },
+  }),
+);

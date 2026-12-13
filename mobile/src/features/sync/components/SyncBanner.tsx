@@ -6,7 +6,7 @@ import { AppText } from '@/components/ui/AppText';
 import { probeServer, useIsOnline } from '@/services/offline/connectivity';
 import { selectPendingCount, selectUnseenIssues, useOutboxStore } from '@/services/offline/outbox';
 import { requestSync } from '@/services/offline/sync-engine';
-import { colors, radius, spacing } from '@/theme';
+import { ColorTokens, makeStyles, radius, spacing, useTheme } from '@/theme';
 import { SyncIssuesSheet } from './SyncIssuesSheet';
 
 /**
@@ -14,6 +14,8 @@ import { SyncIssuesSheet } from './SyncIssuesSheet';
  * online and synced.
  */
 export function SyncBanner() {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const online = useIsOnline();
   const pending = useOutboxStore(selectPendingCount);
   const unseen = useOutboxStore(selectUnseenIssues);
@@ -44,8 +46,9 @@ export function SyncBanner() {
     };
   }
 
-  const tone = content ? TONES[content.tone] : null;
-  const Icon = content?.tone === 'warning' ? CloudOff : content?.tone === 'error' ? AlertTriangle : RefreshCw;
+  const tone = content ? tones(colors)[content.tone] : null;
+  const Icon =
+    content?.tone === 'warning' ? CloudOff : content?.tone === 'error' ? AlertTriangle : RefreshCw;
 
   return (
     <>
@@ -70,22 +73,24 @@ export function SyncBanner() {
   );
 }
 
-const TONES = {
-  warning: { bg: colors.warningSoft, fg: colors.warningText },
-  error: { bg: colors.errorSoft, fg: colors.errorText },
-  info: { bg: colors.primarySoft, fg: colors.primaryText },
-} as const;
-
-const styles = StyleSheet.create({
-  banner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-    marginHorizontal: spacing.lg,
-    marginTop: spacing.xs,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs,
-    borderRadius: radius.md,
-  },
-  text: { flex: 1 },
+const tones = (c: ColorTokens) => ({
+  warning: { bg: c.warningSoft, fg: c.warningText },
+  error: { bg: c.errorSoft, fg: c.errorText },
+  info: { bg: c.infoSoft, fg: c.infoText },
 });
+
+const useStyles = makeStyles((c) =>
+  StyleSheet.create({
+    banner: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.xs,
+      marginHorizontal: spacing.lg,
+      marginTop: spacing.xs,
+      paddingHorizontal: spacing.md,
+      paddingVertical: spacing.xs,
+      borderRadius: radius.md,
+    },
+    text: { flex: 1 },
+  }),
+);

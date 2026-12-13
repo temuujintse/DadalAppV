@@ -1,15 +1,14 @@
-import {
-  Nunito_400Regular,
-  Nunito_600SemiBold,
-  Nunito_700Bold,
-  Nunito_800ExtraBold,
-  useFonts,
-} from '@expo-google-fonts/nunito';
 import { QueryClientProvider } from '@tanstack/react-query';
-import { Stack } from 'expo-router';
+import {
+  DarkTheme,
+  DefaultTheme,
+  Stack,
+  ThemeProvider as NavigationThemeProvider,
+  type Theme as NavigationTheme,
+} from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+import { ReactNode, useEffect, useState } from 'react';
 import { LogBox, StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { ReducedMotionConfig, ReduceMotion } from 'react-native-reanimated';
@@ -28,8 +27,17 @@ import { startOfflineEngine } from '@/services/offline';
 import { probeServer } from '@/services/offline/connectivity';
 import { queryClient } from '@/services/query-client';
 import { loadMotionPreference, useMotionStore } from '@/store/motion.store';
+import { loadAppearancePreference } from '@/store/appearance.store';
 import { useSessionStore } from '@/store/session.store';
-import { colors, spacing } from '@/theme';
+import {
+  ColorTokens,
+  darkColors,
+  lightColors,
+  makeStyles,
+  spacing,
+  ThemeProvider,
+  useTheme,
+} from '@/theme';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 
 /** "/" is the fallback whenever a protected group becomes unavailable. */
@@ -42,18 +50,15 @@ configureNotificationHandler();
 LogBox.ignoreLogs(['Reduced motion setting is overwritten']);
 
 export default function RootLayout() {
-  const [fontsLoaded, fontError] = useFonts({
-    Nunito_400Regular,
-    Nunito_600SemiBold,
-    Nunito_700Bold,
-    Nunito_800ExtraBold,
-  });
+  // The saved appearance is applied before the first screen renders (no light → dark flash).
+  const [appearanceReady, setAppearanceReady] = useState(false);
   const status = useSessionStore((s) => s.status);
   useAppStateFocus();
 
   useEffect(() => {
     const stop = startOfflineEngine();
     void loadMotionPreference();
+    void loadAppearancePreference().finally(() => setAppearanceReady(true));
     void loadNotificationPrefs();
     // A signed-out device keeps no habit reminders.
     const stopReminderCleanup = useSessionStore.subscribe((s, prev) => {
@@ -66,19 +71,54 @@ export default function RootLayout() {
     };
   }, []);
 
-  // Font failure must not block the app: fall back to system fonts.
-  const ready = (fontsLoaded || Boolean(fontError)) && status !== 'loading';
+  // System font stack (SF Pro / Roboto): nothing to load.
+  const ready = appearanceReady && status !== 'loading';
 
   return (
     <GestureHandlerRootView style={styles.flex}>
       <SafeAreaProvider>
         <QueryClientProvider client={queryClient}>
-          <StatusBar style="dark" />
-          <MotionConfig />
-          {ready ? <RootNavigator /> : null}
+          <ThemeProvider>
+            <ThemedChrome>
+              <MotionConfig />
+              {ready ? <RootNavigator /> : null}
+            </ThemedChrome>
+          </ThemeProvider>
         </QueryClientProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
+  );
+}
+
+function navigationTheme(dark: boolean, c: ColorTokens): NavigationTheme {
+  const base = dark ? DarkTheme : DefaultTheme;
+  return {
+    ...base,
+    colors: {
+      ...base.colors,
+      primary: c.primary,
+      background: c.background,
+      card: c.surface,
+      text: c.text,
+      border: c.border,
+      notification: c.error,
+    },
+  };
+}
+
+const NAV_THEMES = {
+  light: navigationTheme(false, lightColors),
+  dark: navigationTheme(true, darkColors),
+};
+
+/** Status bar and React Navigation colours follow the app theme. */
+function ThemedChrome({ children }: { children: ReactNode }) {
+  const { scheme, isDark } = useTheme();
+  return (
+    <NavigationThemeProvider value={NAV_THEMES[scheme]}>
+      <StatusBar style={isDark ? 'light' : 'dark'} />
+      {children}
+    </NavigationThemeProvider>
   );
 }
 
@@ -102,6 +142,8 @@ function RootNavigator() {
   const me = useMe();
   const logout = useLogout();
   const reduceMotion = useReduceMotion();
+  const { colors } = useTheme();
+  const styles = useStyles();
 
   // Offline with nothing cached yet: the request is paused, not failed.
   const offlineNoData = me.data === undefined && me.fetchStatus === 'paused';
@@ -171,14 +213,11 @@ function RootNavigator() {
           <Stack.Screen name="habit/[id]/index" />
           <Stack.Screen name="habit/[id]/edit" options={{ presentation: 'modal' }} />
           <Stack.Screen name="progress" />
-          <Stack.Screen name="pet" />
+          <Stack.Screen name="quests" />
+          <Stack.Screen name="rewards" />
           <Stack.Screen name="notifications" />
           <Stack.Screen name="ai/coach" />
           <Stack.Screen name="ai/insights" />
-        </Stack.Protected>
-
-        <Stack.Protected guard={signedIn}>
-          <Stack.Screen name="profile" options={{ presentation: 'modal' }} />
         </Stack.Protected>
       </Stack>
       {signedIn ? <CelebrationHost /> : null}
@@ -187,8 +226,11 @@ function RootNavigator() {
   );
 }
 
-const styles = StyleSheet.create({
-  flex: { flex: 1 },
-  fallback: { flex: 1, backgroundColor: colors.background },
-  fallbackAction: { padding: spacing.lg },
-});
+const styles = StyleSheet.create({ flex: { flex: 1 } });
+
+const useStyles = makeStyles((c) =>
+  StyleSheet.create({
+    fallback: { flex: 1, backgroundColor: c.background },
+    fallbackAction: { padding: spacing.lg },
+  }),
+);

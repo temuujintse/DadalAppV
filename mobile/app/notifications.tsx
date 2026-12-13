@@ -10,16 +10,18 @@ import { EmptyState, ErrorState } from '@/components/ui/StateViews';
 import { useMarkAllRead, useMarkRead, useNotificationsInbox } from '@/features/notifications/api';
 import { useRefreshOnFocus } from '@/hooks/useRefreshOnFocus';
 import { errorMessage } from '@/services/api/errors';
-import { colors, radius, spacing } from '@/theme';
+import { ColorTokens, makeStyles, radius, spacing, useTheme } from '@/theme';
 import type { AppNotification, NotificationType } from '@/types/api';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-const ICONS: Partial<Record<NotificationType, { Icon: LucideIcon; color: string }>> = {
-  FAMILY_ACTIVITY: { Icon: Users, color: colors.primary },
-  REWARD_REQUESTED: { Icon: Gift, color: colors.purple },
-  REWARD_APPROVED: { Icon: CheckCircle2, color: colors.success },
-  REWARD_REJECTED: { Icon: XCircle, color: colors.secondary },
-};
+type IconMeta = { Icon: LucideIcon; color: string; bg: string };
+
+const icons = (c: ColorTokens): Partial<Record<NotificationType, IconMeta>> => ({
+  FAMILY_ACTIVITY: { Icon: Users, color: c.primary, bg: c.primarySoft },
+  REWARD_REQUESTED: { Icon: Gift, color: c.rewardIcon, bg: c.rewardSoft },
+  REWARD_APPROVED: { Icon: CheckCircle2, color: c.success, bg: c.successSoft },
+  REWARD_REJECTED: { Icon: XCircle, color: c.secondary, bg: c.surfaceMuted },
+});
 
 /** "5 мин", "3 цаг", "2 өдөр" */
 function ago(iso: string, now = Date.now()): string {
@@ -32,6 +34,9 @@ function ago(iso: string, now = Date.now()): string {
 }
 
 export default function NotificationsScreen() {
+  const { colors } = useTheme();
+  const styles = useStyles();
+  const ICONS = icons(colors);
   const inbox = useNotificationsInbox();
   const markRead = useMarkRead();
   const markAll = useMarkAllRead();
@@ -81,7 +86,11 @@ export default function NotificationsScreen() {
           refreshing={inbox.isRefetching}
           onRefresh={() => void inbox.refetch()}
           renderItem={({ item: n }) => {
-            const meta = ICONS[n.type] ?? { Icon: Bell, color: colors.primary };
+            const meta = ICONS[n.type] ?? {
+              Icon: Bell,
+              color: colors.primary,
+              bg: colors.primarySoft,
+            };
             return (
               <Pressable
                 onPress={() => open(n)}
@@ -89,7 +98,9 @@ export default function NotificationsScreen() {
                 accessibilityLabel={`${n.readAt ? '' : 'Шинэ. '}${n.title}. ${n.body}`}
                 style={[styles.row, !n.readAt && styles.unread]}
               >
-                <View style={[styles.icon, { backgroundColor: `${meta.color}1F` }]}>
+                <View
+                  style={[styles.icon, { backgroundColor: n.readAt ? meta.bg : colors.surface }]}
+                >
                   <meta.Icon size={20} color={meta.color} />
                 </View>
                 <View style={styles.text}>
@@ -115,29 +126,37 @@ export default function NotificationsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.background },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.sm,
-  },
-  pad: { padding: spacing.lg },
-  list: { padding: spacing.lg, gap: spacing.sm },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    padding: spacing.md,
-  },
-  unread: { backgroundColor: colors.primarySoft },
-  icon: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
-  text: { flex: 1, gap: 2 },
-  titleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-  flex: { flex: 1 },
-  dot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.primary },
-});
+const useStyles = makeStyles((c) =>
+  StyleSheet.create({
+    safe: { flex: 1, backgroundColor: c.background },
+    header: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      paddingHorizontal: spacing.lg,
+      paddingTop: spacing.sm,
+    },
+    pad: { padding: spacing.lg },
+    list: { padding: spacing.lg, gap: spacing.sm },
+    row: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.md,
+      backgroundColor: c.surface,
+      borderRadius: radius.lg,
+      padding: spacing.md,
+    },
+    unread: { backgroundColor: c.primarySoft },
+    icon: {
+      width: 40,
+      height: 40,
+      borderRadius: 20,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    text: { flex: 1, gap: 2 },
+    titleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+    flex: { flex: 1 },
+    dot: { width: 10, height: 10, borderRadius: 5, backgroundColor: c.primary },
+  }),
+);

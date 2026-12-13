@@ -14,11 +14,12 @@ import { HabitScope, useHabits } from '@/features/habits/api';
 import { HabitCard } from '@/features/habits/components/HabitCard';
 import { useRefreshOnFocus } from '@/hooks/useRefreshOnFocus';
 import { errorMessage } from '@/services/api/errors';
-import { colors, spacing } from '@/theme';
+import { spacing, useTheme } from '@/theme';
 
 type Filter = Exclude<HabitScope, 'today'>;
 
 export default function HabitsScreen() {
+  const { colors } = useTheme();
   const [filter, setFilter] = useState<Filter>('all');
   const [archived, setArchived] = useState(false);
   const habits = useHabits(filter, archived ? 'ARCHIVED' : 'ACTIVE');

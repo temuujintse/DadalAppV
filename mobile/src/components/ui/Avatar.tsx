@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Image, StyleSheet, View } from 'react-native';
 import { API_BASE_URL } from '@/services/api/config';
 import { useSessionStore } from '@/store/session.store';
-import { colors } from '@/theme';
+import { makeStyles, useTheme } from '@/theme';
 import { AppText } from './AppText';
 
 /** Preset avatars (keys mirror the backend allow-list). Emoji render natively → no image assets. */
@@ -49,7 +49,7 @@ export function Avatar({
   photoUrl,
   size = 48,
   kind = 'user',
-  background = colors.primarySoft,
+  background,
 }: {
   avatarKey: string;
   photoUrl?: string | null;
@@ -57,10 +57,17 @@ export function Avatar({
   kind?: 'user' | 'family';
   background?: string;
 }) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const token = useSessionStore((s) => s.tokens?.accessToken);
   const [failed, setFailed] = useState<string | null>(null);
   const showPhoto = Boolean(photoUrl && token && failed !== photoUrl);
-  const circle = { width: size, height: size, borderRadius: size / 2, backgroundColor: background };
+  const circle = {
+    width: size,
+    height: size,
+    borderRadius: size / 2,
+    backgroundColor: background ?? colors.primarySoft,
+  };
 
   return (
     <View
@@ -70,12 +77,18 @@ export function Avatar({
     >
       {showPhoto ? (
         <Image
-          source={{ uri: `${API_BASE_URL}${photoUrl}`, headers: { Authorization: `Bearer ${token}` } }}
+          source={{
+            uri: `${API_BASE_URL}${photoUrl}`,
+            headers: { Authorization: `Bearer ${token}` },
+          }}
           style={circle}
           onError={() => setFailed(photoUrl ?? null)}
         />
       ) : (
-        <AppText style={{ fontSize: size * 0.52, lineHeight: size * 0.68 }} allowFontScaling={false}>
+        <AppText
+          style={{ fontSize: size * 0.52, lineHeight: size * 0.68 }}
+          allowFontScaling={false}
+        >
           {avatarEmoji(avatarKey, kind)}
         </AppText>
       )}
@@ -83,6 +96,8 @@ export function Avatar({
   );
 }
 
-const styles = StyleSheet.create({
-  circle: { alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-});
+const useStyles = makeStyles((c) =>
+  StyleSheet.create({
+    circle: { alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  }),
+);

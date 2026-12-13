@@ -9,7 +9,7 @@ import {
 } from 'react-native';
 import { Edge, SafeAreaView } from 'react-native-safe-area-context';
 import { SyncBanner } from '@/features/sync/components/SyncBanner';
-import { colors, spacing } from '@/theme';
+import { makeStyles, spacing, useTheme } from '@/theme';
 
 export interface ScreenProps {
   children: ReactNode;
@@ -32,6 +32,8 @@ export function Screen({
   refreshing,
   onRefresh,
 }: ScreenProps) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   return (
     <SafeAreaView style={styles.safe} edges={edges}>
       <SyncBanner />
@@ -66,14 +68,16 @@ export function Screen({
   );
 }
 
-const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.background },
-  flex: { flex: 1 },
-  content: { padding: spacing.lg, gap: spacing.lg, flexGrow: 1 },
-  footer: {
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.sm,
-    paddingBottom: spacing.lg,
-    gap: spacing.sm,
-  },
-});
+const useStyles = makeStyles((c) =>
+  StyleSheet.create({
+    safe: { flex: 1, backgroundColor: c.background },
+    flex: { flex: 1 },
+    content: { padding: spacing.lg, gap: spacing.lg, flexGrow: 1 },
+    footer: {
+      paddingHorizontal: spacing.lg,
+      paddingTop: spacing.sm,
+      paddingBottom: spacing.lg,
+      gap: spacing.sm,
+    },
+  }),
+);

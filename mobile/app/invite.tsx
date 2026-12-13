@@ -13,13 +13,15 @@ import { Screen } from '@/components/ui/Screen';
 import { useCreateInvite, useFamily, useInvites, useRevokeInvite } from '@/features/family/api';
 import { familyUi, ROLE_LABELS } from '@/features/family/roles';
 import { errorMessage } from '@/services/api/errors';
-import { colors, fonts, radius, spacing } from '@/theme';
+import { fontWeights, makeStyles, radius, spacing, useTheme } from '@/theme';
 import type { CreatedInvite, FamilyRole } from '@/types/api';
 import { formatTimeLeft } from '@/utils/date';
 
 const USE_OPTIONS = [1, 3, 5] as const;
 
 export default function InviteScreen() {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const family = useFamily();
   const myRole = family.data?.myRole ?? 'MEMBER';
   const allowed = familyUi.canInvite(myRole);
@@ -89,7 +91,7 @@ export default function InviteScreen() {
             </AppText>
             <Button
               title="Хуваалцах"
-              icon={<Share2 size={18} color={colors.white} />}
+              icon={<Share2 size={18} color={colors.onPrimary} />}
               onPress={() => onShare(created)}
             />
             <Button title="Шинэ код үүсгэх" variant="ghost" onPress={() => setCreated(null)} />
@@ -151,6 +153,8 @@ function ChipRow<T extends string | number>({
   value: T;
   onChange: (v: T) => void;
 }) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   return (
     <View style={styles.chips} accessibilityRole="radiogroup">
       {options.map((o) => {
@@ -173,34 +177,36 @@ function ChipRow<T extends string | number>({
   );
 }
 
-const styles = StyleSheet.create({
-  codeCard: { alignItems: 'stretch', gap: spacing.sm },
-  code: {
-    fontFamily: fonts.extrabold,
-    fontSize: 34,
-    lineHeight: 44,
-    letterSpacing: 3,
-    textAlign: 'center',
-    color: colors.text,
-  },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
-  chip: {
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs,
-    borderRadius: radius.pill,
-    borderWidth: 1.5,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-  },
-  chipSelected: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
-  list: { gap: spacing.xs },
-  inviteRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    backgroundColor: colors.surface,
-    borderRadius: radius.md,
-    padding: spacing.md,
-  },
-  inviteText: { flex: 1, gap: 2 },
-});
+const useStyles = makeStyles((c) =>
+  StyleSheet.create({
+    codeCard: { alignItems: 'stretch', gap: spacing.sm },
+    code: {
+      fontWeight: fontWeights.extrabold,
+      fontSize: 34,
+      lineHeight: 44,
+      letterSpacing: 3,
+      textAlign: 'center',
+      color: c.text,
+    },
+    chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
+    chip: {
+      paddingHorizontal: spacing.md,
+      paddingVertical: spacing.xs,
+      borderRadius: radius.pill,
+      borderWidth: 1.5,
+      borderColor: c.borderStrong,
+      backgroundColor: c.surface,
+    },
+    chipSelected: { borderColor: c.primary, backgroundColor: c.primarySoft },
+    list: { gap: spacing.xs },
+    inviteRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.md,
+      backgroundColor: c.surface,
+      borderRadius: radius.md,
+      padding: spacing.md,
+    },
+    inviteText: { flex: 1, gap: 2 },
+  }),
+);

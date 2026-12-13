@@ -2,6 +2,10 @@
   "expo": {
     "name": "Family Habit",
     "slug": "family-habit",
+    "platforms": [
+      "ios",
+      "android"
+    ],
     "scheme": "familyhabit",
     "version": "0.1.0",
     "orientation": "portrait",

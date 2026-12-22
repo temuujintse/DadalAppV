@@ -1,6 +1,5 @@
 import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
-import Animated, { FadeInDown } from 'react-native-reanimated';
 import { ChevronRight, ListChecks, Plus, Sparkles, UserPlus } from 'lucide-react-native';
 import { AppText } from '@/components/ui/AppText';
 import { AnimatedNumber } from '@/components/ui/AnimatedNumber';
@@ -76,7 +75,7 @@ export default function HomeScreen() {
 
   return (
     <Screen refreshing={refreshing} onRefresh={onRefresh}>
-      <Animated.View entering={FadeInDown.duration(350)} style={styles.headerRow}>
+      <View style={styles.headerRow}>
         <View style={styles.headerText}>
           <AppText variant="caption" color={colors.secondary}>
             {formatLongDate(now)}
@@ -93,13 +92,13 @@ export default function HomeScreen() {
         >
           <Avatar avatarKey={profile.avatarKey} photoUrl={profile.photoUrl} size={52} />
         </PressableScale>
-      </Animated.View>
+      </View>
 
-      <Animated.View entering={FadeInDown.delay(40).duration(350)}>
+      <View>
         <PetCard />
-      </Animated.View>
+      </View>
 
-      <Animated.View entering={FadeInDown.delay(80).duration(350)}>
+      <View>
         <PressableScale
           onPress={() => router.push('/progress')}
           accessibilityRole="button"
@@ -128,9 +127,9 @@ export default function HomeScreen() {
             </AppText>
           </Card>
         </PressableScale>
-      </Animated.View>
+      </View>
 
-      <Animated.View entering={FadeInDown.delay(120).duration(350)} style={styles.section}>
+      <View style={styles.section}>
         <View style={styles.sectionHeader}>
           <AppText variant="heading">Өнөөдрийн дадлууд</AppText>
           {due.length > 0 ? (
@@ -177,18 +176,18 @@ export default function HomeScreen() {
         ) : (
           due.map((h) => <HabitCard key={h.id} habit={h} />)
         )}
-      </Animated.View>
+      </View>
 
-      <Animated.View entering={FadeInDown.delay(140).duration(350)}>
+      <View>
         <DailyQuestCard />
-      </Animated.View>
+      </View>
 
-      <Animated.View entering={FadeInDown.delay(150).duration(350)}>
+      <View>
         <AICoachEntry />
-      </Animated.View>
+      </View>
 
       {family.data ? (
-        <Animated.View entering={FadeInDown.delay(160).duration(350)}>
+        <View>
           <PressableScale
             onPress={() => router.navigate('/family')}
             accessibilityRole="button"
@@ -208,11 +207,11 @@ export default function HomeScreen() {
               <ChevronRight size={22} color={colors.secondary} />
             </Card>
           </PressableScale>
-        </Animated.View>
+        </View>
       ) : null}
 
       {family.data && family.data.memberCount === 1 && canInvite ? (
-        <Animated.View entering={FadeInDown.delay(240).duration(350)}>
+        <View>
           <PressableScale
             onPress={() => router.push('/invite')}
             accessibilityRole="button"
@@ -228,7 +227,7 @@ export default function HomeScreen() {
             </View>
             <ChevronRight size={20} color={colors.secondary} />
           </PressableScale>
-        </Animated.View>
+        </View>
       ) : null}
     </Screen>
   );

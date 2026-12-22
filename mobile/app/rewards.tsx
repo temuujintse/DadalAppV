@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
-import Animated, { FadeInDown } from 'react-native-reanimated';
 import { Gift, Pencil, Plus, Sparkles, Trash2 } from 'lucide-react-native';
 import { AnimatedNumber } from '@/components/ui/AnimatedNumber';
 import { AppText } from '@/components/ui/AppText';
@@ -175,14 +174,11 @@ export default function RewardsScreen() {
           />
         ) : (
           <View style={styles.list}>
-            {rewards.data.map((r, i) => {
+            {rewards.data.map((r) => {
               const Icon = REWARD_ICONS[r.icon] ?? Gift;
               const missing = r.xpCost - r.availableXP;
               return (
-                <Animated.View
-                  key={r.id}
-                  entering={FadeInDown.delay(Math.min(i, 6) * 40).duration(280)}
-                >
+                <View key={r.id}>
                   <Card style={[styles.reward, !r.isActive && styles.inactive]}>
                     <View style={styles.rewardRow}>
                       <View style={styles.rewardIcon}>
@@ -240,7 +236,7 @@ export default function RewardsScreen() {
                       </View>
                     ) : null}
                   </Card>
-                </Animated.View>
+                </View>
               );
             })}
           </View>

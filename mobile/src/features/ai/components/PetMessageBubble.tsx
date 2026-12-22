@@ -34,7 +34,7 @@ export function PetMessageBubble({ interaction }: { interaction: PetInteraction 
   const action = ACTIONS[interaction.suggestedAction];
   return (
     <Animated.View
-      entering={FadeIn.duration(250)}
+      entering={FadeIn.duration(150)}
       style={styles.wrap}
       accessibilityLiveRegion="polite"
     >

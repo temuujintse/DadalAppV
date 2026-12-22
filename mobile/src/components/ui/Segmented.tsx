@@ -1,7 +1,7 @@
 import * as Haptics from 'expo-haptics';
 import { useEffect, useState } from 'react';
 import { LayoutChangeEvent, StyleSheet, View } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { makeStyles, motion, radius, spacing, useTheme } from '@/theme';
 import { AppText } from './AppText';
 import { PressableScale } from './PressableScale';
@@ -42,7 +42,8 @@ export function Segmented<T extends string>({
   const x = useSharedValue(0);
 
   useEffect(() => {
-    x.set(withTiming(index * (itemWidth + GAP), { duration: motion.stateChange }));
+    // `spring.effects`: ~145ms, no overshoot.
+    x.set(withSpring(index * (itemWidth + GAP), motion.spring.effects));
   }, [index, itemWidth, x]);
 
   const pill = useAnimatedStyle(() => ({ transform: [{ translateX: x.get() }] }));

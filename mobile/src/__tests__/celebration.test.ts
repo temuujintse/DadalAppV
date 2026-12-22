@@ -3,6 +3,10 @@ import { usePetAnimationStore } from '@/features/pets/animation/pet-animation';
 import {
   celebrateClaim,
   celebrateCompletion,
+  type Celebration,
+  mergeCelebrations,
+  type ModalCelebration,
+  tierOf,
   useCelebrationStore,
 } from '@/store/celebration.store';
 import type { CompletionResult } from '@/types/api';
@@ -62,16 +66,27 @@ describe('celebrateCompletion', () => {
   beforeEach(() => useCelebrationStore.setState({ toast: null, queue: [] }));
   afterEach(() => usePetAnimationStore.getState().reset());
 
-  it('shows the XP toast and queues level-up before achievements', () => {
+  it('shows the XP toast and merges everything into one level-up celebration', () => {
     celebrateCompletion(base);
     const s = useCelebrationStore.getState();
     expect(s.toast).toMatchObject({ personalXP: 20, familyXP: 20, petXP: 0 });
-    expect(s.queue.map((q) => q.kind)).toEqual(['levelUp', 'achievement', 'questReady']);
+    expect(s.queue).toHaveLength(1);
+    expect(kinds(s.queue[0])).toEqual(['levelUp', 'achievement', 'questReady']);
+    expect(s.queue[0].tier).toBe(3);
     s.dismiss();
-    expect(useCelebrationStore.getState().queue.map((q) => q.kind)).toEqual([
-      'achievement',
-      'questReady',
-    ]);
+    expect(useCelebrationStore.getState().queue).toEqual([]);
+  });
+
+  it('a habit with nothing unlocked is T1 only: toast, no celebration card', () => {
+    celebrateCompletion({
+      ...base,
+      gamification: { ...base.gamification, leveledUp: false },
+      achievementsUnlocked: [],
+      questsCompleted: [],
+    });
+    const s = useCelebrationStore.getState();
+    expect(s.toast).not.toBeNull();
+    expect(s.queue).toEqual([]);
   });
 
   it('stays silent for replayed requests (nothing new was earned)', () => {
@@ -79,6 +94,60 @@ describe('celebrateCompletion', () => {
     const s = useCelebrationStore.getState();
     expect(s.toast).toBeNull();
     expect(s.queue).toEqual([]);
+  });
+});
+
+const kinds = (c: Celebration) => [c.primary, ...c.extras].map((i) => i.kind);
+const achievement = (id: string): ModalCelebration => ({
+  kind: 'achievement',
+  achievement: { ...base.achievementsUnlocked[0], id },
+});
+const quest = (id: string): ModalCelebration => ({
+  kind: 'questReady',
+  quest: { id, title: id, scope: 'USER' },
+});
+
+describe('celebration tiers and merging', () => {
+  beforeEach(() => useCelebrationStore.setState({ toast: null, queue: [] }));
+
+  it('level-ups are T3, everything else T2', () => {
+    expect(tierOf({ kind: 'levelUp', level: 2, scope: 'family' })).toBe(3);
+    expect(tierOf({ kind: 'petLevelUp', level: 2 })).toBe(3);
+    expect(tierOf(achievement('a'))).toBe(2);
+    expect(tierOf(quest('q'))).toBe(2);
+  });
+
+  it('a T3 item leads the merge; arrival order is kept for the rest', () => {
+    const merged = mergeCelebrations([
+      achievement('a'),
+      { kind: 'petLevelUp', level: 3 },
+      quest('q'),
+    ]);
+    expect(merged?.tier).toBe(3);
+    expect(merged && kinds(merged)).toEqual(['petLevelUp', 'achievement', 'questReady']);
+  });
+
+  it('keeps a single quest-ready nudge and returns null for nothing', () => {
+    const merged = mergeCelebrations([quest('q1'), quest('q2')]);
+    expect(merged?.tier).toBe(2);
+    expect(merged?.extras).toEqual([]);
+    expect(mergeCelebrations([])).toBeNull();
+  });
+
+  it('shows one at a time and merges everything that arrives meanwhile into the next', () => {
+    const { enqueue } = useCelebrationStore.getState();
+    enqueue([achievement('a1')]);
+    enqueue([achievement('a2')]);
+    enqueue([{ kind: 'levelUp', level: 4, scope: 'personal' }, quest('q')]);
+    const { queue, dismiss } = useCelebrationStore.getState();
+    expect(queue).toHaveLength(2);
+    expect(kinds(queue[0])).toEqual(['achievement']);
+    expect(queue[1].tier).toBe(3);
+    expect(kinds(queue[1])).toEqual(['levelUp', 'achievement', 'questReady']);
+    dismiss();
+    expect(useCelebrationStore.getState().queue).toHaveLength(1);
+    useCelebrationStore.getState().dismiss();
+    expect(useCelebrationStore.getState().queue).toEqual([]);
   });
 });
 
@@ -95,6 +164,8 @@ describe('celebrateClaim', () => {
     });
     const s = useCelebrationStore.getState();
     expect(s.toast).toMatchObject({ personalXP: 0, familyXP: 50, petXP: 0 });
-    expect(s.queue).toEqual([{ kind: 'levelUp', level: 2, scope: 'family' }]);
+    expect(s.queue).toHaveLength(1);
+    expect(s.queue[0].primary).toEqual({ kind: 'levelUp', level: 2, scope: 'family' });
+    expect(s.queue[0].extras).toEqual([]);
   });
 });

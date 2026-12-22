@@ -7,8 +7,16 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { motion } from '@/theme';
+import { bezier } from './motionPresets';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
+
+/** `press` token: 100ms Standard easing, both directions (DESIGN_SYSTEM §4). */
+const timing = {
+  duration: motion.duration.press,
+  easing: bezier(motion.easing.standard),
+  reduceMotion: ReduceMotion.System,
+};
 
 export interface PressableScaleProps extends Omit<PressableProps, 'style' | 'children'> {
   children: ReactNode;
@@ -28,7 +36,6 @@ export function PressableScale({
 }: PressableScaleProps) {
   const scale = useSharedValue(1);
   const animatedStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
-  const timing = { duration: motion.press, reduceMotion: ReduceMotion.System };
 
   return (
     <AnimatedPressable

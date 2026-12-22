@@ -1,8 +1,6 @@
-import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
-import Animated, { FadeInDown } from 'react-native-reanimated';
 import { ChevronLeft, ChevronRight, Pencil } from 'lucide-react-native';
 import { AppText } from '@/components/ui/AppText';
 import { Avatar } from '@/components/ui/Avatar';
@@ -95,10 +93,8 @@ export default function HabitDetailScreen() {
     complete.mutate(
       { habitId: h.id, idempotencyKey: newIdempotencyKey(), title: h.title },
       {
-        onSuccess: () => {
-          void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-          void calendar.refetch();
-        },
+        // CompleteButton already gives the check-off haptic (impact.light) on press.
+        onSuccess: () => void calendar.refetch(),
         onError: (err) => Alert.alert('Тэмдэглэж чадсангүй', errorMessage(err)),
       },
     );
@@ -166,7 +162,7 @@ export default function HabitDetailScreen() {
         }
       />
 
-      <Animated.View entering={FadeInDown.duration(300)} style={styles.hero}>
+      <View style={styles.hero}>
         <HabitIcon icon={h.icon} color={h.color} size={72} />
         <AppText variant="title" align="center">
           {h.title}
@@ -185,7 +181,7 @@ export default function HabitDetailScreen() {
             </View>
           ))}
         </View>
-      </Animated.View>
+      </View>
 
       <Card style={styles.todayCard}>
         <View style={styles.todayText}>

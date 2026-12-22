@@ -1,5 +1,4 @@
 import { StyleSheet, View } from 'react-native';
-import Animated, { FadeInDown } from 'react-native-reanimated';
 import { Clock, Target } from 'lucide-react-native';
 import { AppText } from '@/components/ui/AppText';
 import { BackHeader } from '@/components/ui/BackHeader';
@@ -84,12 +83,8 @@ export default function QuestsScreen() {
           message="Шинэ даалгаврууд удахгүй нэмэгдэнэ."
         />
       ) : (
-        groups.map((g, gi) => (
-          <Animated.View
-            key={g.title}
-            entering={FadeInDown.delay(gi * 80).duration(300)}
-            style={styles.section}
-          >
+        groups.map((g) => (
+          <View key={g.title} style={styles.section}>
             <View style={styles.sectionHeader}>
               <AppText variant="heading">{g.title}</AppText>
               <View style={styles.reset}>
@@ -102,7 +97,7 @@ export default function QuestsScreen() {
             {g.items.map((q) => (
               <QuestCard key={q.id} quest={q} />
             ))}
-          </Animated.View>
+          </View>
         ))
       )}
     </Screen>

@@ -1,13 +1,30 @@
-import { ReactNode } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
-import Animated, { SlideInDown } from 'react-native-reanimated';
+import { ReactNode, useEffect, useState } from 'react';
+import {
+  KeyboardAvoidingView,
+  LayoutChangeEvent,
+  Modal,
+  Platform,
+  Pressable,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { makeStyles, radius, spacing } from '@/theme';
+import { useReduceMotion } from '@/hooks/useReduceMotion';
+import { makeStyles, motion, radius, spacing } from '@/theme';
 import { AppText } from './AppText';
+import { bezier } from './motionPresets';
+
+const OPEN_MS = 220;
+const CLOSE_MS = 180;
+const decelerate = bezier(motion.easing.emphasizedDecelerate);
+const standard = bezier(motion.easing.standard);
 
 /**
- * Lightweight bottom sheet: backdrop fades, sheet slides up (skipped under Reduced Motion,
- * which Reanimated layout animations respect by default).
+ * Lightweight bottom sheet. Opening: backdrop fades in while the sheet rises (220ms,
+ * EmphasizedDecelerate). Closing: it slides back down and the backdrop fades out (180ms) before
+ * the modal unmounts. Under Reduce Motion (system or in-app) both only fade, 120ms.
  */
 export function BottomSheet({
   visible,
@@ -22,14 +39,48 @@ export function BottomSheet({
 }) {
   const styles = useStyles();
   const insets = useSafeAreaInsets();
+  const reduceMotion = useReduceMotion();
+  const { height: windowHeight } = useWindowDimensions();
+  // Stays mounted while the closing animation plays.
+  const [mounted, setMounted] = useState(visible);
+  if (visible && !mounted) setMounted(true);
+
+  const shown = useSharedValue(0);
+  const sheetHeight = useSharedValue(windowHeight);
+
+  useEffect(() => {
+    if (visible) {
+      shown.set(
+        withTiming(1, {
+          duration: reduceMotion ? motion.duration.fade : OPEN_MS,
+          easing: decelerate,
+        }),
+      );
+      return;
+    }
+    const duration = reduceMotion ? motion.duration.fade : CLOSE_MS;
+    shown.set(withTiming(0, { duration, easing: standard }));
+    const timer = setTimeout(() => setMounted(false), duration);
+    return () => clearTimeout(timer);
+  }, [visible, reduceMotion, shown]);
+
+  const backdropStyle = useAnimatedStyle(() => ({ opacity: shown.get() }));
+  const sheetStyle = useAnimatedStyle(() =>
+    reduceMotion
+      ? { opacity: shown.get() }
+      : { transform: [{ translateY: (1 - shown.get()) * sheetHeight.get() }] },
+  );
+
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable
-        style={styles.backdrop}
-        onPress={onClose}
-        accessibilityRole="button"
-        accessibilityLabel="Хаах"
-      />
+    <Modal visible={mounted} transparent animationType="none" onRequestClose={onClose}>
+      <Animated.View style={[styles.backdrop, backdropStyle]}>
+        <Pressable
+          style={StyleSheet.absoluteFill}
+          onPress={visible ? onClose : undefined}
+          accessibilityRole="button"
+          accessibilityLabel="Хаах"
+        />
+      </Animated.View>
       {/* Lifts the sheet above the keyboard so its text fields stay visible while typing. iOS pads;
           Android (edge-to-edge, so adjustResize no longer resizes the window) shrinks the height. */}
       <KeyboardAvoidingView
@@ -37,8 +88,9 @@ export function BottomSheet({
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
         <Animated.View
-          entering={SlideInDown.duration(260)}
-          style={[styles.sheet, { paddingBottom: spacing.lg + insets.bottom }]}
+          onLayout={(e: LayoutChangeEvent) => sheetHeight.set(e.nativeEvent.layout.height)}
+          style={[styles.sheet, { paddingBottom: spacing.lg + insets.bottom }, sheetStyle]}
+          pointerEvents={visible ? 'auto' : 'none'}
           accessibilityViewIsModal
         >
           <View style={styles.handle} />

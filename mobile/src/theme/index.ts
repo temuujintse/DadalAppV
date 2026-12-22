@@ -79,12 +79,7 @@ export const shadow = {
   },
 } as const;
 
-/** Motion durations (ms) from the UX spec. */
-export const motion = {
-  tab: 220,
-  modal: 200,
-  press: 120,
-  stateChange: 250,
-} as const;
+/** Motion tokens (Direction B "Crisp & Warm") live in ./motion. */
+export { motion, type Motion } from './motion';
 
 export type TypographyVariant = keyof typeof typography;

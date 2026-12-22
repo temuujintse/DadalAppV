@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useIsFocused } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { ChevronRight, Heart } from 'lucide-react-native';
 import { AppText } from '@/components/ui/AppText';
@@ -18,6 +18,8 @@ export function PetCard() {
   const { colors } = useTheme();
   const pet = usePet();
   const state = usePetAnimationState();
+  // Home stays mounted under other tabs and pushed screens: no pet loops while unseen.
+  const focused = useIsFocused();
   if (!pet.data) {
     if (pet.isError) {
       return <InlineError message={errorMessage(pet.error)} onRetry={() => void pet.refetch()} />;
@@ -50,6 +52,7 @@ export function PetCard() {
           accessories={p.equipped.map((e) => e.assetKey).filter((k) => !k.startsWith('bg_'))}
           size={118}
           stage
+          paused={!focused}
         />
         <View style={styles.info}>
           <View style={styles.titleRow}>

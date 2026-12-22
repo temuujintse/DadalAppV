@@ -210,7 +210,33 @@ BottomSheet дээд булан `radius.xl`.
 Сүүдэр: `useTheme().shadow.card` — light: `#000`, opacity 0.06, radius 14, offset (0, 4), Android `elevation: 2`;
 dark: сүүдэргүй. (Статик `shadow.card` deprecated.)
 
-`motion` (ms, UX spec-ээс): `tab` 220 · `modal` 200 · `press` 120 · `stateChange` 250.
+### 4.1 `motion` — Direction B "Crisp & Warm" (FH-Manager 2026-12-22, `docs/research/MOTION_RESEARCH.md` §4)
+
+Эх файл: `mobile/src/theme/motion.ts` (`@/theme`-ээс re-export). FH-Mobile, FH-AI-Game хоёул импортлоно — хуулбар үүсгэхгүй.
+Reanimated helper-ууд (`bezier`, `listItemEntering`, `listLayout`): `mobile/src/components/ui/motionPresets.ts`.
+
+| Токен | Утга | Хэрэглээ |
+|---|---|---|
+| `spring.effects` | damping 80 · stiffness 1600 · mass 1 (~145ms, overshoot-гүй) | Segmented pill, мөрийн `layout`, өнгө/opacity |
+| `spring.snappy` | damping 67 · stiffness 1400 · mass 1 (~150ms) | Toggle, sheet доторх элемент, toast |
+| `spring.check` | damping 45 · stiffness 900 · mass 1 (~200ms, ~3% overshoot) | **Зөвхөн** check-off товч |
+| `spring.pet` | damping 27 · stiffness 500 · mass 1 (~300ms, ~10% overshoot) | **Зөвхөн** pet |
+| `duration.press` | 100 | `PressableScale`, CompleteButton press-in |
+| `duration.fade` | 120 | Opacity шилжилт; Reduce Motion үеийн дээд хязгаар |
+| `duration.listItemNew` | 180 | Шинээр нэмэгдсэн мөр: opacity + translateY 8px |
+| `duration.progress` | 350 | ProgressBar / XP bar (EmphasizedDecelerate) |
+| `duration.counter` | 400 | `AnimatedNumber` (ease-out) |
+| `duration.toastOut` | 150 | Toast гарах |
+| `easing.emphasizedDecelerate` | cubic-bezier(0.05, 0.7, 0.1, 1) | Орж ирэх, progress |
+| `easing.standard` | cubic-bezier(0.2, 0, 0, 1) | Press, гарах |
+
+Дүрэм:
+- Spring бүр `mass: 1`-ийг **заавал** тодорхой заана (Reanimated 4-ийн default mass удаан дэвхцэлт үүсгэдэг).
+- Дэлгэцийн entering / stagger анимац **байхгүй**. Жагсаалтад зөвхөн *шинээр нэмэгдсэн* мөр `listItemEntering`
+  (`<LayoutAnimationConfig skipEntering>` дотор), эрэмбэ солигдоход `listLayout`.
+- Мөнхийн loop хориотой — ганц үл хамаарах нь pet-ийн idle амьсгал.
+- Навигаци: stack `animation: 'default'` (платформын native push), Android modal route-ууд (`invite`, `habit/new`,
+  `habit/[id]/edit`) `slide_from_bottom`; tabs `animation: 'none'`, haptic-гүй.
 
 ---
 
@@ -264,8 +290,8 @@ Props: `title`, `onPress`, `variant?: 'primary'|'secondary'|'ghost'|'danger'|'qu
 `loading` эсвэл `disabled` үед opacity 0.55, дарагдахгүй; loading үед `ActivityIndicator`. `PressableScale` дээр суурилсан.
 
 ### 6.3 `PressableScale`
-`PressableProps` + `pressedScale?` (default 0.97). Дарахад `motion.press` (120ms)-аар жижгэрнэ,
-`ReduceMotion.System`. Card/товчны micro-interaction-д ашиглана.
+`PressableProps` + `pressedScale?` (default 0.97). Дарах/суллахад `motion.duration.press` (100ms),
+`easing.standard`, `ReduceMotion.System`. Card/товчны micro-interaction-д ашиглана.
 
 ### 6.4 `Card`
 Props: `children`, `style?`. `surface`, `radius.lg`, `padding lg`, `gap sm`, `shadow.card`.
@@ -284,19 +310,21 @@ Border: алдаа → `error`, focus → `primary`, бусад → `border`; mi
 
 ### 6.7 `Segmented<T>`
 Props: `options: { value, label, disabled? }[]`, `value`, `onChange`, `accessibilityLabel?`.
-Сонголтын "pill" `motion.stateChange`-аар гулсана, сонгоход `Haptics.selectionAsync()`.
+Сонголтын "pill" `spring.effects`-ээр (~145ms) гулсана, сонгоход `Haptics.selectionAsync()`.
 
 ### 6.8 `ProgressBar`
 Props: `progress` (0–1; NaN/Infinity → 0), `color?` (default primary), `height?` (default 10),
-`accessibilityLabel?`. 600ms анимац, `ReduceMotion.System`.
+`accessibilityLabel?`. Mount үед анимацгүй (утгаараа шууд гарна); зөвхөн утга өөрчлөгдөхөд 350ms
+`easing.emphasizedDecelerate`. Reduce Motion (систем эсвэл апп) үед шууд.
 
 ### 6.9 `AnimatedNumber`
-`AppTextProps` + `value`, `duration?` (default 700), `suffix?`. Өмнөх утгаас ease-out cubic-ээр тоолно (XP counter).
+`AppTextProps` + `value`, `duration?` (default `motion.duration.counter` = 400), `suffix?`. Өмнөх утгаас ease-out
+cubic-ээр тоолно (XP counter), цифр roll хийхгүй. Δ ≤ 3 эсвэл `useReduceMotion()` (систем + апп) үед шууд солигдоно.
 
 ### 6.10 `Skeleton`, `SkeletonRow`, `ListSkeleton`
-- `Skeleton`: `width?`, `height?` (14), `rounded?` (`radius.sm`). Pulse (opacity 1↔0.45, 750ms), Reduce Motion үед статик 0.7.
+- `Skeleton`: `width?`, `height?` (14), `rounded?` (`radius.sm`). **Статик** `surfaceMuted` блок (pulse loop-гүй).
 - `SkeletonRow`: `trailing?` — habit/quest/reward мөрийн хэлбэр.
-- `ListSkeleton`: `rows?` (3), `trailing?`. **Офлайн** үед pulse хийхгүй, `LoadingState`-ийн офлайн мессежийг харуулна.
+- `ListSkeleton`: `rows?` (3), `trailing?`. **Офлайн** үед skeleton биш, `LoadingState`-ийн офлайн мессежийг харуулна.
 
 ### 6.11 `StateViews`
 - `LoadingState({ label? })` — онлайн: spinner + "Ачаалж байна…"; офлайн: "Офлайн байна. Холбогдмогц энд ачаална."
@@ -313,8 +341,9 @@ Props: `children`, `scroll?` (default true), `edges?` (default `['top','left','r
 + ScrollView (`keyboardShouldPersistTaps="handled"`) + pull-to-refresh (primary өнгөтэй). `footer` нь доор тогтмол.
 
 ### 6.14 `BottomSheet`
-Props: `visible`, `onClose`, `title?`, `children`. Transparent `Modal` (fade backdrop) + `SlideInDown` (260ms)
-sheet, `maxHeight 90%`, доод safe-area padding. Гар нээгдэхэд `KeyboardAvoidingView` sheet-ийг өргөнө:
+Props: `visible`, `onClose`, `title?`, `children`. Transparent `Modal` (`animationType="none"`); нээхэд backdrop
+fade + sheet доороос 220ms (`emphasizedDecelerate`), хаахад sheet доош 180ms + backdrop fade (`standard`), дууссаны
+дараа Modal unmount. Reduce Motion үед зөвхөн 120ms opacity. Sheet `maxHeight 90%`, доод safe-area padding. Гар нээгдэхэд `KeyboardAvoidingView` sheet-ийг өргөнө:
 iOS `padding`, Android `height` (Android edge-to-edge тул `adjustResize` цонхыг багасгахгүй).
 
 ### 6.15 `BackHeader`
@@ -341,23 +370,27 @@ Pet tab (Даалгавар, Шагнал) ба Профайл tab (Ахиц б�
   хадгална (`loadMotionPreference`, `setMotionPreference`).
 - `'reduce'` үед `app/_layout.tsx`-ийн `MotionConfig` → `<ReducedMotionConfig mode={ReduceMotion.Always} />`,
   тэгснээр бүх Reanimated анимац (layout анимац ч) багасна.
-- Reduce Motion-ийг тусгайлан шалгадаг газрууд: `Skeleton`, `CompleteButton`, `CelebrationHost`, `AnimatedPet`,
-  `AIThinkingIndicator`, `(tabs)`/`(auth)`/`(onboarding)` layout-ууд, `AnimatedNumber`.
+- Reduce Motion үед: spatial хөдөлгөөн 0, opacity ≤ 120ms, pet статик байрлал, баяр = зөвхөн текст + haptic.
+- Reduce Motion-ийг тусгайлан шалгадаг газрууд: `BottomSheet`, `ProgressBar`, `CompleteButton`, `CelebrationHost`, `AnimatedPet`,
+  `AIThinkingIndicator`, root/`(auth)`/`(onboarding)` stack layout-ууд, `AnimatedNumber`.
 
-**Хугацаа:** `motion` токен (§4). Бусад: BottomSheet 260ms, ProgressBar 600ms, AnimatedNumber 700ms,
-SyncBanner FadeIn 200 / FadeOut 160.
+**Хугацаа:** `motion` токен (§4.1). CompleteButton: fill 120ms + check зурах 160ms (40ms delay), press 0.92 → 1
+`spring.check`, 6 цэгийн burst нэг удаа 280ms — нийт ≤ 300ms. BottomSheet 220 / 180ms, ProgressBar 350ms,
+AnimatedNumber 400ms, invite код `FadeIn` 120ms. SyncBanner FadeIn 200 / FadeOut 160, NoticeHost 200 / 160 (хэвээр).
 
-**Haptics (`expo-haptics`)** — зөвхөн утга учиртай мөчид:
+**Haptics (`expo-haptics`)** — Direction B, зөвхөн утга учиртай мөчид. Нэг үйлдэлд нэг haptic (давхардуулахгүй):
 
-| Үйлдэл | Haptic | Файл |
+| Haptic | Хэзээ | Жишээ файл |
 |---|---|---|
-| Segmented сонголт | `selectionAsync` | `components/ui/Segmented.tsx` |
-| Дадал биелүүлэх | `impactAsync(...)` | `features/habits/components/CompleteButton.tsx` |
-| Quest дуусгах / шагнал | `notificationAsync(...)` | `features/quests/components/QuestCard.tsx` |
-| Level-up, баяр | `notificationAsync(...)` | `features/gamification/components/CelebrationHost.tsx` |
-| Planner, профайл амжилт | `notificationAsync(...)` | `features/ai/components/PlannerTab.tsx`, `app/profile.tsx` |
+| `impactAsync(Light)` | Дадал биелүүлэх (check-off), pet арчлах | `CompleteButton.tsx`, `app/(tabs)/pet.tsx` |
+| `selectionAsync` | Segmented, picker | `components/ui/Segmented.tsx` |
+| `notificationAsync(Success)` | Quest, level-up, form амжилттай хадгалах (habit new/edit, profile, invite, family үүсгэх/нэгдэх, нууц үг) | `QuestCard.tsx`, `CelebrationHost.tsx`, `app/habit/new.tsx` |
+| `notificationAsync(Warning)` | Буцаах / устгах | `DeleteAccountSheet.tsx` (бүртгэл устсан) |
+| `notificationAsync(Error)` | Алдаа | `DeleteAccountSheet.tsx` |
+| — | **Tab солих үед haptic байхгүй** | `app/(tabs)/_layout.tsx` |
 
-Мөн `app/invite.tsx`, `app/habit/*`, `app/pet.tsx`, `app/ai/coach.tsx`, onboarding/auth дэлгэцүүд haptics ашигладаг.
+Habit дэлгэрэнгүйд (`app/habit/[id]/index.tsx`) биелүүлэх нь `CompleteButton`-ийн Light-аар л хязгаарлагдана (өмнө нь
+хариу ирэхэд Success давхар цохидог байсан).
 
 ---
 
@@ -389,9 +422,7 @@ SyncBanner FadeIn 200 / FadeOut 160.
 2. **ARCHITECTURE §7.12** нь #F97316 / `primaryText #C2410C` гэсэн хуучин шийдвэрийг "ШИЙДСЭН" гэж харуулсаар;
    §12 үүнийг орлосон гэж бичсэн ч §7.12-д тэмдэглэгээ алга.
 3. ~~`TextField` placeholder шууд hex~~ — шийдсэн: `colors.placeholder` (5.7:1 / 7.0:1).
-4. **`AnimatedNumber`** Reduce Motion-ийг зөвхөн системээс (`AccessibilityInfo.isReduceMotionEnabled`) шалгадаг —
-   апп доторх `'reduce'` тохиргоог тооцохгүй (JS анимац тул `ReducedMotionConfig` нөлөөлөхгүй). `useReduceMotion()`
-   руу шилжүүлэх нь зүйтэй.
+4. ~~`AnimatedNumber` апп доторх `'reduce'` тохиргоог тооцохгүй~~ — шийдсэн: `useReduceMotion()` (2026-12-22).
 5. **`AvatarPicker`** `accessibilityLabel={key}` нь англи түлхүүр ("fox", "bear") — screen reader англиар уншина.
    Монгол нэр хэрэгтэй.
 6. **`app/ai/coach.tsx:234`** `KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}` —

@@ -70,17 +70,19 @@ Mobile (`mobile/src/features/pets/api.ts` `useCare`): товшмогц pet ха�
 |---|---|---|---|---|
 | `IDLE` | суурь | — | 0 | нүд нээлттэй, инээмсэглэл |
 | `SLEEPING` | суурь (21:00–07:00) | — | 0 | нүд аньсан, жижиг ам |
-| `SAD` | түр | 2600 | 1 | гунигтай нүд, муруй ам |
-| `HAPPY` | түр | 1800 | 2 | баяртай нүд, ам ангайсан, ичимхий |
-| `CARE` | түр | 2200 | 2 | нүд аньсан, инээмсэглэл |
-| `EATING` | түр | 2400 | 2 | баяртай нүд, зажилж буй ам |
-| `UNLOCK` | түр | 2200 | 3 | нүд нээлттэй, ам ангайсан |
-| `CELEBRATE` | түр | 2600 | 3 | баяртай нүд, ам ангайсан |
-| `LEVEL_UP` | түр | 2600 | 4 | баяртай нүд, ам ангайсан |
+| `SAD` | түр | 1800 | 1 | гунигтай нүд, муруй ам |
+| `HAPPY` | түр | 900 | 2 | баяртай нүд, ам ангайсан, ичимхий |
+| `CARE` | түр | 1550 | 2 | нүд аньсан, инээмсэглэл |
+| `EATING` | түр | 1700 | 2 | баяртай нүд, зажилж буй ам |
+| `UNLOCK` | түр | 1200 | 3 | нүд нээлттэй, ам ангайсан |
+| `CELEBRATE` | түр | 1800 | 3 | баяртай нүд, ам ангайсан |
+| `LEVEL_UP` | түр | 1800 | 4 | баяртай нүд, ам ангайсан |
 
+- **Motion (Direction B "Crisp & Warm", 2026-12-22; `docs/research/MOTION_RESEARCH.md` §4)**: үргэлжлэх хугацаа өмнөхөөсөө ~30% богино (HAPPY ≤ 900ms = T1, UNLOCK ≤ 1.2s = T2). Pet-ийн spring бүр `motion.spring.pet` (`damping 27, stiffness 500, mass 1`, ~300ms, ~10% overshoot; `mobile/src/theme/motion.ts`). Түр state-ийн хөдөлгөөн бүхэлдээ өөрийн хугацаанд багтаж зогсдог (хязгаартай давталт) — мөнхийн loop зөвхөн суурь state-д (IDLE амьсгал, SLEEPING). HAPPY = 1 үсрэлт, CELEBRATE = 2 үсрэлт (биеэ эргүүлэхгүй), LEVEL_UP = нэг том үсрэлт + glow + scale 1.06 (**360° эргэлтийг хассан**), UNLOCK = scale/чихний spring. Particle (`PetParticles`) нэг л удаа (700ms) хөөрнө; зөвхөн SLEEPING 💤 давтагдана.
+- `AnimatedPet` `paused` prop: таб/дэлгэц focus алдсан үед (`useIsFocused`, `PetCard`, `app/(tabs)/pet.tsx`) loop зогсож still pose харуулна — tabs unmount хийдэггүй тул battery/low-end Android-д.
 - Нэг л transient timer амьдарна; илүү өндөр priority-тэй state тоглож байхад бага priority-тэй event-ийг үл тооно.
 - Суурь state: `isSleepTime()` — **төхөөрөмжийн local цаг** 21:00–07:00 → `SLEEPING`, бусад → `IDLE`.
-- Reduced Motion: хөдөлгөөнгүй; state бүр өөрийн царай + биеийн байрлалтай (`art.tsx` `poseFor`: чих унжих, толгой бөхийх, сүүл, glow) still кадр харуулна (`AnimatedPet`).
+- Reduced Motion (систем эсвэл аппын тохиргоо): хөдөлгөөнгүй; state бүр өөрийн царай + биеийн байрлалтай (`art.tsx` `poseFor`: чих унжих, толгой бөхийх, сүүл, glow) still кадр харуулна (`AnimatedPet`).
 - Дүрслэл (UI_UX_RULES §0 C3, 2026-12-10): `react-native-svg` + Reanimated, "3D clay" хэв маяг — chibi харьцаа, гэрэл зүүн дээрээс 45°, radial gradient-ээр эзэлхүүн, баруун доод ирмэгт дотоод rim light (stroke биш fill, силуэтээс гадагш гарахгүй), contact shadow (light/dark `SCENE`), чимэглэлүүд нийтлэг `clay` gradient-ээр ижил гэрэлтэй. Давхарга бүр статик `<Svg>`, хөдөлгөөн нь зөвхөн UI thread дээрх transform/opacity.
 
 **Domain event → state** (`EVENT_TO_STATE`):
@@ -143,10 +145,10 @@ AI мессеж, event сонголт, template, өдрийн кэш: `docs/AI_S
 
 - `mobile/src/features/pets/animation/pet-animation.ts` — state machine, `emitPetEvent`, `isSleepTime`, `moodText`.
 - `mobile/src/features/pets/animation/art.tsx` — SVG давхаргууд (сүүл, бие, толгой, нүд, ам, дэвсгэр), `PALETTES`, `expressionFor`, чимэглэлийг `assetKey`-ээр зурна.
-- `mobile/src/features/pets/components/AnimatedPet.tsx` — **react-native-svg + Reanimated** renderer (Rive биш — Expo Go-д ажиллах; ARCHITECTURE §3, §7.10). Props: `species`, `state`, `accessories`, size.
+- `mobile/src/features/pets/components/AnimatedPet.tsx` — **react-native-svg + Reanimated** renderer (Rive биш — Expo Go-д ажиллах; ARCHITECTURE §3, §7.10). Props: `species`, `state`, `accessories`, size, `paused`.
 - `PetParticles.tsx` — state-д тохирсон emoji particle (screen reader-ээс нуусан). `PetCard.tsx` — Home карт (idle loop, completion-д хариу үйлдэл, Pet дэлгэц рүү). `PetNameSheet.tsx` — нэр ба species сонгох.
 - `mobile/app/pet.tsx` — Pet дэлгэц: animated pet + `PetMessageBubble`, care товчнууд (cooldown), чимэглэл, түүх.
-- `CelebrationHost` — pet level-up модал (`petLevelUp`), чимэглэл нээгдсэн модал.
+- `CelebrationHost` — pet level-up = T3 sheet (pet `LEVEL_UP`), чимэглэл нээгдсэн = T2 inline карт (pet `UNLOCK`); модал байхгүй (`docs/GAMIFICATION.md` §10 "Celebration").
 - Тест: `mobile/src/__tests__/pet.test.ts`; backend `backend/test/pets.e2e-spec.ts` (зэрэг 2 care → 1 амжилт).
 
 ## 10. Зөрчил / нээлттэй асуулт
@@ -156,6 +158,6 @@ AI мессеж, event сонголт, template, өдрийн кэш: `docs/AI_S
 3. **UserPet default**: spec `name "Buddy"`, `species "DEFAULT"`, `happiness 100`, `totalXP`; код `"Бамбаа"`, `FOX`, `80`, `lifetimeXP`.
 4. **Чимэглэлийн нөхцөл**: spec "level, Pet XP эсвэл achievement" гэсэн; кодод `PET_XP` төрөл байхгүй, харин `DEFAULT` ба `USER_LEVEL` бий.
 5. **Animation renderer**: spec Rive-ийг зөвлөдөг; код SVG + Reanimated (ARCHITECTURE §3/§7.10-д шийдсэн, Rive руу шилжих зам тодорхойлсон).
-6. **Ашиглагдаагүй event**: `ACHIEVEMENT_UNLOCKED`, `ACCESSORY_UNLOCKED` (`UNLOCK` state) нь type-д бий ч кодонд хаана ч `emitPetEvent`-ээр дуудагддаггүй — spec-ийн "Accessory unlock → Reveal animation" pet дээр тоглогдохгүй (зөвхөн `CelebrationHost` модал). Баталгаажуулах.
+6. **Ашиглагдаагүй event**: `ACHIEVEMENT_UNLOCKED`, `ACCESSORY_UNLOCKED` (`UNLOCK` state) нь type-д бий ч кодонд хаана ч `emitPetEvent`-ээр дуудагддаггүй — spec-ийн "Accessory unlock → Reveal animation" pet дээр тоглогдохгүй (зөвхөн `CelebrationHost`-ийн T2 картанд `UNLOCK`). Баталгаажуулах.
 7. **Аз жаргалын тоо** (decay 1.5/цаг, floor 25, completion +5, care +8…+20, mood босго 70/40) нь кодын default — spec тоо заагаагүй. ARCHITECTURE §3 нь 1.5 ба 25-ыг баримтжуулсан; бусад нь баталгаажаагүй.
 8. Spec "Pet XP, level, accessory хуримтлагдаж хадгалагдана" гэсэн ч undo нь Pet XP-г буцаадаг (ARCHITECTURE §3 "Pet XP" мөрөнд тусгагдсан; §7.3-ын undo дүрэм эзэмшигч баталгаажуулаагүй).

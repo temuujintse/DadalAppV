@@ -43,10 +43,10 @@ import {
   Tail,
   TAIL_DEFS,
 } from '../animation/art';
-import type { PetAnimationState } from '../animation/pet-animation';
+import { type PetAnimationState, TRANSIENT_MS } from '../animation/pet-animation';
 import { PetParticles } from './PetParticles';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
-import { useTheme } from '@/theme';
+import { motion, useTheme } from '@/theme';
 
 export interface AnimatedPetProps {
   species: PetSpecies;
@@ -58,11 +58,14 @@ export interface AnimatedPetProps {
   stage?: boolean;
   onPress?: () => void;
   accessibilityLabel?: string;
+  /**
+   * Off-screen (e.g. its tab lost focus): hold the still pose and run no loops. Tabs stay
+   * mounted, so screens pass `!useIsFocused()`.
+   */
+  paused?: boolean;
 }
 
 const VIEWBOX = '0 0 200 200';
-/** Repeat forever, reversing each time (ping-pong). */
-const loop = (anim: number) => withRepeat(anim, -1, true);
 /** How much a hop squashes/stretches the body (fraction of its size). */
 const SQUASH = 0.09;
 
@@ -81,6 +84,7 @@ export function AnimatedPet({
   stage = false,
   onPress,
   accessibilityLabel,
+  paused = false,
 }: AnimatedPetProps) {
   const reduceMotion = useReduceMotion();
   const { isDark } = useTheme();
@@ -118,22 +122,44 @@ export function AnimatedPet({
     blink.set(1);
     chew.set(1);
     glow.set(rest.glow);
-    if (reduceMotion) return;
+    // Reduce Motion (system or in-app) → a still pose per state; off-screen (`paused`) → no loops.
+    if (reduceMotion || paused) return;
 
     const ease = Easing.inOut(Easing.quad);
     const t = (to: number, duration: number) => withTiming(to, { duration, easing: ease });
-    /** Sway ±delta around `base`, starting from base. */
+    /** `motion.spring.pet` (mass 1): ~300ms, ~10% overshoot — the pet's only springs. */
+    const spring = (to: number) => withSpring(to, motion.spring.pet);
+    /**
+     * One-shot states fit their motion into TRANSIENT_MS and then settle, so a pet that keeps a
+     * fixed state (e.g. inside a celebration card) never loops. Only the resting states (IDLE,
+     * SLEEPING: TRANSIENT_MS 0) breathe forever.
+     */
+    const window = TRANSIENT_MS[state];
+    /** Repeats of a `period`-long step inside the window (-1 = resting state, forever). */
+    const times = (period: number) => (window ? Math.max(1, Math.floor(window / period)) : -1);
+    /** Even ping-pong count, so a finite swing ends where it started. */
+    const cycles = (period: number) =>
+      window ? 2 * Math.max(1, Math.floor(window / (2 * period))) : -1;
+    /** Ping-pong between the current value and `to`. */
+    const swing = (to: number, period: number) => withRepeat(t(to, period), cycles(period), true);
+    /** Sway ±delta around `base`, starting from (and, when finite, ending at) base. */
     const around = (base: number, delta: number, duration: number) =>
-      withSequence(t(base + delta, duration / 2), loop(t(base - delta, duration)));
+      window
+        ? withSequence(
+            t(base + delta, duration / 2),
+            withRepeat(t(base - delta, duration), cycles(duration), true),
+            t(base, duration / 2),
+          )
+        : withSequence(t(base + delta, duration / 2), swing(base - delta, duration));
     /** n hops of height h with anticipation, stretch on the way up and squash on landing. */
     const hops = (h: number, n: number) => {
       bodyY.set(
         withRepeat(
           withSequence(
-            t(4, 90),
-            withTiming(-h, { duration: 220, easing: Easing.out(Easing.quad) }),
-            withTiming(0, { duration: 200, easing: Easing.in(Easing.quad) }),
-            t(0, 130),
+            t(4, 80),
+            withTiming(-h, { duration: 200, easing: Easing.out(Easing.quad) }),
+            withTiming(0, { duration: 180, easing: Easing.in(Easing.quad) }),
+            t(0, 100),
           ),
           n,
           false,
@@ -142,11 +168,11 @@ export function AnimatedPet({
       squash.set(
         withRepeat(
           withSequence(
-            t(1, 90),
-            t(-0.9, 220),
-            t(0, 140),
+            t(1, 80),
+            t(-0.9, 200),
+            t(0, 120),
             withTiming(0.9, { duration: 60 }),
-            t(0, 130),
+            t(0, 100),
           ),
           n,
           false,
@@ -155,10 +181,10 @@ export function AnimatedPet({
       ears.set(
         withRepeat(
           withSequence(
-            t(rest.ears, 90),
-            t(rest.ears + 14, 220),
-            t(rest.ears - 6, 200),
-            t(rest.ears, 130),
+            t(rest.ears, 80),
+            t(rest.ears + 14, 200),
+            t(rest.ears - 6, 180),
+            t(rest.ears, 100),
           ),
           n,
           false,
@@ -166,92 +192,93 @@ export function AnimatedPet({
       );
     };
     const blinkEvery = (ms: number) =>
-      blink.set(withRepeat(withSequence(withDelay(ms, t(0.1, 80)), t(1, 110)), -1, false));
+      blink.set(withRepeat(withSequence(withDelay(ms, t(0.1, 80)), t(1, 110)), times(ms), false));
     const wag = (deg: number, ms: number) => tail.set(around(rest.tail, deg, ms));
 
     switch (state) {
       case 'IDLE':
-        breathe.set(loop(t(1.025, 1500)));
+        // The one allowed infinite loop: idle breathing (+ tail, tilt, blink, ear flick).
+        breathe.set(swing(1.025, 1500));
         wag(8, 1200);
         headTilt.set(around(0, 2, 3000));
         blinkEvery(3800);
         ears.set(withRepeat(withSequence(withDelay(5200, t(9, 90)), t(0, 180)), -1, false));
         break;
       case 'HAPPY':
-        hops(18, 2);
+        // T1 (habit done): one hop, ~560ms, all within 900ms.
+        hops(18, 1);
         wag(18, 240);
-        headTilt.set(withSequence(withRepeat(t(5, 160), 6, true), t(0, 160)));
+        headTilt.set(withSequence(withRepeat(t(5, 160), 4, true), t(0, 160)));
         break;
       case 'CELEBRATE':
-        hops(24, 3);
-        bodyRotate.set(withSequence(t(-7, 160), withRepeat(t(7, 320), 5, true), t(0, 160)));
+        // Two hops and a glow pulse; no body rotation.
+        hops(24, 2);
         glow.set(around(0.65, 0.25, 640));
         wag(20, 200);
         break;
       case 'LEVEL_UP': {
-        const jump = 260;
-        glow.set(withSequence(t(1, 300), loop(t(0.6, 700))));
+        // One big jump + glow + a small scale pop (no twirl).
+        const jump = 200;
+        glow.set(withSequence(t(1, 300), t(0.6, 700)));
         squash.set(
           withSequence(
             t(1, jump),
-            t(-0.9, 260),
-            t(0, 240),
+            t(-0.9, 240),
+            t(0, 220),
             withTiming(0.8, { duration: 60 }),
-            t(0, 160),
+            t(0, 140),
           ),
         );
         bodyY.set(
           withSequence(
             t(4, jump),
-            withTiming(-34, { duration: 260, easing: Easing.out(Easing.quad) }),
-            withTiming(0, { duration: 300, easing: Easing.in(Easing.quad) }),
+            withTiming(-30, { duration: 240, easing: Easing.out(Easing.quad) }),
+            withTiming(0, { duration: 260, easing: Easing.in(Easing.quad) }),
           ),
         );
-        // a little twirl at the top of the jump
-        bodyRotate.set(
-          withDelay(jump, withTiming(360, { duration: 520, easing: Easing.inOut(Easing.cubic) })),
-        );
-        bodyScale.set(withSequence(withDelay(820, t(1.1, 180)), withSpring(1, { damping: 7 })));
+        bodyScale.set(withDelay(700, withSequence(spring(1.06), spring(1))));
         wag(20, 200);
         break;
       }
       case 'UNLOCK':
-        bodyScale.set(withSequence(t(0.92, 140), withSpring(1.06, { damping: 6 }), t(1, 300)));
-        ears.set(withSequence(t(rest.ears - 8, 140), withSpring(rest.ears, { damping: 5 })));
-        headTilt.set(around(rest.headTilt, 4, 700));
-        glow.set(withSequence(t(0.95, 250), loop(t(0.55, 600))));
+        // T2: settles within 1.2s.
+        bodyScale.set(withSequence(t(0.92, 140), spring(1.06), spring(1)));
+        ears.set(withSequence(t(rest.ears - 8, 140), spring(rest.ears)));
+        headTilt.set(around(rest.headTilt, 4, 400));
+        glow.set(withSequence(t(0.95, 250), t(0.55, 600)));
         wag(14, 300);
         break;
       case 'EATING':
-        chew.set(loop(t(0.35, 220)));
-        headY.set(loop(t(rest.headY + 3, 220)));
+        chew.set(swing(0.35, 220));
+        headY.set(swing(rest.headY + 3, 220));
         headTilt.set(around(0, 3, 880));
-        ears.set(loop(t(5, 440)));
+        ears.set(swing(5, 440));
         wag(10, 600);
         break;
       case 'CARE':
         headTilt.set(around(rest.headTilt, 3, 900));
         bodyRotate.set(around(0, 3, 1100));
-        breathe.set(loop(t(1.03, 700)));
+        breathe.set(swing(1.03, 700));
         ears.set(around(rest.ears, 4, 900));
         wag(12, 800);
         break;
       case 'SLEEPING':
-        breathe.set(loop(t(rest.slump + 0.035, 2400)));
-        headY.set(loop(t(rest.headY + 2, 2400)));
-        ears.set(loop(t(rest.ears + 5, 2400)));
+        breathe.set(swing(rest.slump + 0.035, 2400));
+        headY.set(swing(rest.headY + 2, 2400));
+        ears.set(swing(rest.ears + 5, 2400));
         break;
       case 'SAD':
-        breathe.set(loop(t(rest.slump + 0.015, 1800)));
-        headY.set(loop(t(rest.headY + 1.5, 1800)));
-        ears.set(loop(t(rest.ears - 4, 1800)));
-        tail.set(loop(t(rest.tail - 4, 1800)));
+        breathe.set(swing(rest.slump + 0.015, 1800));
+        headY.set(swing(rest.headY + 1.5, 1800));
+        ears.set(swing(rest.ears - 4, 1800));
+        tail.set(swing(rest.tail - 4, 1800));
         blinkEvery(2600);
         break;
     }
   }, [
     state,
     reduceMotion,
+    paused,
     bodyY,
     bodyScale,
     bodyRotate,
@@ -411,7 +438,7 @@ export function AnimatedPet({
         </Animated.View>
       </Animated.View>
 
-      <PetParticles state={state} size={size} reduceMotion={reduceMotion} />
+      <PetParticles state={state} size={size} reduceMotion={reduceMotion} paused={paused} />
     </View>
   );
 

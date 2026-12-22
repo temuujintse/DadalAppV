@@ -179,7 +179,14 @@ Level 1→2: 100, 2→3: 150, 3→4: 200 … (level 5 хүрэхэд нийт 65
 
 - `mobile/src/features/gamification/api.ts` — `useMyGamification`, `useFamilyGamification`, `useXpHistory`, `useLeaderboard`, `useAchievements`, `refreshProgress`.
 - `level.ts` — зөвхөн progress bar-д (backend level-ийг эзэмшинэ).
-- `components/CelebrationHost.tsx` — XP toast, level-up / pet level-up / achievement / чимэглэл / family level-up модалын дараалал (root-д нэг удаа). `mobile/src/store/celebration.store.ts` `celebrateCompletion` (replay үед юу ч харуулахгүй).
+- `components/CelebrationHost.tsx` — root-д нэг удаа mount хийгдэнэ. `mobile/src/store/celebration.store.ts` `celebrateCompletion` / `celebrateClaim` / `celebrateCare` (replay үед юу ч харуулахгүй).
+- **Celebration (Direction B "Crisp & Warm", 2026-12-22; `docs/research/MOTION_RESEARCH.md` §4-B).** Модал (RN `Modal`) байхгүй, юу ч дэлгэцийг хаадаггүй, юу ч мөнхөд давтагддаггүй:
+  - **T1 — дадал биелсэн**: +XP toast (дээрээс 8px + opacity, `motion.spring.snappy` ~150ms, 1.6s харагдаад 150ms-д бүдгэрнэ, tap-аар хаагдана) + pet `HAPPY` (≤ 900ms). Haptic `impact.light` нь check-off товчных (FH-Mobile).
+  - **T2 — quest биелсэн, achievement, чимэглэл**: toast-ын доор inline карт (tap → хаах; quest бол «Даалгавар» руу), 4s дараа өөрөө хаагдана. Чимэглэлд жижиг pet `UNLOCK` (≤ 1.2s). Haptic `notification.success`.
+  - **T3 — level-up (хэрэглэгч, гэр бүл, pet)**: доод талд blocking биш sheet — tap эсвэл доош татаж хаана, 6s дараа өөрөө хаагдана. Badge `motion.spring.check`, цагираг **нэг л удаа** эргэнэ (700ms; хуучин `withRepeat(-1)` + unmount-гүй spin leak засагдсан). Pet level-up-д pet `LEVEL_UP`. Haptic `notification.success`.
+  - Нэг удаад **нэг** celebration. Харагдаж байх хооронд ирсэн бүгд дараагийн нэг celebration-д нэгтгэгдэнэ (`mergeCelebrations`: T3 зүйл эхэнд, бусад нь богино мөр; "quest ready" ганц). Screen reader асаалттай үед өөрөө хаагдахгүй, `announceForAccessibility`-ээр уншуулна.
+  - Quest claim-ийн Success haptic ба түүний дараах celebration-ий Success давхцахгүй (`features/gamification/haptics.ts` `successHaptic`, 1.5s дотор нэг).
+  - Reduce Motion (систем эсвэл апп): spatial хөдөлгөөн 0, opacity ≤ 120ms, pet still pose, цагираг эргэхгүй — зөвхөн текст + haptic.
 - `components/LeaderboardCard.tsx` — гэр бүлийн тэргүүлэгчид.
 - Дэлгэц: `app/progress.tsx` (Миний ахиц), `app/(tabs)/quests.tsx`, `app/(tabs)/rewards.tsx`; `mobile/src/features/quests/api.ts` (claim → `QUEST_COMPLETED` pet event), `mobile/src/features/rewards`.
 - XP нь сервер баталгаажуулсны дараа л харагдана (офлайн outbox, ARCHITECTURE §3).

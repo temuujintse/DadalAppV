@@ -1,10 +1,10 @@
-import * as Haptics from 'expo-haptics';
 import { Alert, StyleSheet, View } from 'react-native';
 import { Check, Target } from 'lucide-react-native';
 import { AppText } from '@/components/ui/AppText';
 import { Avatar } from '@/components/ui/Avatar';
 import { Button } from '@/components/ui/Button';
 import { ProgressBar } from '@/components/ui/ProgressBar';
+import { successHaptic } from '@/features/gamification/haptics';
 import { errorMessage } from '@/services/api/errors';
 import { makeStyles, radius, spacing, useTheme } from '@/theme';
 import type { Quest } from '@/types/api';
@@ -75,8 +75,7 @@ export function QuestCard({ quest }: { quest: Quest }) {
           loading={claim.isPending}
           onPress={() =>
             claim.mutate(quest.id, {
-              onSuccess: () =>
-                void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success),
+              onSuccess: () => successHaptic(),
               onError: (err) => Alert.alert('Амжилтгүй', errorMessage(err)),
             })
           }

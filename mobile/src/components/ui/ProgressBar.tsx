@@ -1,14 +1,17 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Animated, {
-  ReduceMotion,
-  useAnimatedStyle,
-  useSharedValue,
-  withTiming,
-} from 'react-native-reanimated';
-import { makeStyles, useTheme } from '@/theme';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import { useReduceMotion } from '@/hooks/useReduceMotion';
+import { motion, makeStyles, useTheme } from '@/theme';
+import { bezier } from './motionPresets';
 
-/** Animated horizontal progress (0–1). Animation is skipped under Reduced Motion. */
+const decelerate = bezier(motion.easing.emphasizedDecelerate);
+
+/**
+ * Horizontal progress (0–1). Mounts already at its value (no "filling up" on every screen
+ * open); only a change animates, 350ms EmphasizedDecelerate. Instant under Reduce Motion
+ * (system or in-app).
+ */
 export function ProgressBar({
   progress,
   color,
@@ -24,11 +27,19 @@ export function ProgressBar({
   const styles = useStyles();
   // NaN/Infinity (e.g. a 0 / 0 ratio) would break the width style: treat it as empty.
   const clamped = Number.isFinite(progress) ? Math.max(0, Math.min(1, progress)) : 0;
-  const value = useSharedValue(0);
+  const reduceMotion = useReduceMotion();
+  const value = useSharedValue(clamped);
+  const previous = useRef(clamped);
 
   useEffect(() => {
-    value.set(withTiming(clamped, { duration: 600, reduceMotion: ReduceMotion.System }));
-  }, [clamped, value]);
+    if (previous.current === clamped) return;
+    previous.current = clamped;
+    value.set(
+      reduceMotion
+        ? clamped
+        : withTiming(clamped, { duration: motion.duration.progress, easing: decelerate }),
+    );
+  }, [clamped, reduceMotion, value]);
 
   const fillStyle = useAnimatedStyle(() => ({ width: `${value.get() * 100}%` }));
 

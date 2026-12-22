@@ -1,7 +1,6 @@
 import { router } from 'expo-router';
 import { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Animated, { FadeInDown } from 'react-native-reanimated';
 import { ChevronRight, Home, KeyRound } from 'lucide-react-native';
 import { AppText } from '@/components/ui/AppText';
 import { Button } from '@/components/ui/Button';
@@ -29,29 +28,29 @@ export default function FamilySetupScreen() {
         />
       }
     >
-      <Animated.View entering={FadeInDown.duration(400)} style={styles.header}>
+      <View style={styles.header}>
         <AppText variant="title">Сайн байна уу, {name}!</AppText>
         <AppText color={colors.secondary}>
           Family Habit-д дадлаа гэр бүлээрээ хамт хэвшүүлнэ. Эхлээд гэр бүлээ тохируулъя.
         </AppText>
-      </Animated.View>
+      </View>
 
-      <Animated.View entering={FadeInDown.delay(100).duration(400)}>
+      <View>
         <Choice
           icon={<Home size={26} color={colors.primary} />}
           title="Шинэ гэр бүл үүсгэх"
           description="Та эзэмшигч болж, гишүүдээ урилгын кодоор урина."
           onPress={() => router.push('/create-family')}
         />
-      </Animated.View>
-      <Animated.View entering={FadeInDown.delay(180).duration(400)}>
+      </View>
+      <View>
         <Choice
           icon={<KeyRound size={26} color={colors.primary} />}
           title="Урилгын кодоор нэгдэх"
           description="Гэр бүлийн гишүүнээсээ авсан 10 оронтой кодоо оруулна."
           onPress={() => router.push('/join-family')}
         />
-      </Animated.View>
+      </View>
     </Screen>
   );
 }

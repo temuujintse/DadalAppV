@@ -26,6 +26,15 @@ describe('pet animation state machine', () => {
     expect(usePetAnimationStore.getState().transient).toBeNull();
   });
 
+  it('keeps one-shot states short (Direction B: HAPPY ≤ 900ms, UNLOCK ≤ 1.2s, rest ≤ 1.8s)', () => {
+    expect(TRANSIENT_MS.HAPPY).toBeLessThanOrEqual(900);
+    expect(TRANSIENT_MS.UNLOCK).toBeLessThanOrEqual(1200);
+    for (const ms of Object.values(TRANSIENT_MS)) expect(ms).toBeLessThanOrEqual(1800);
+    // resting states have no end; they are the only ones that loop
+    expect(TRANSIENT_MS.IDLE).toBe(0);
+    expect(TRANSIENT_MS.SLEEPING).toBe(0);
+  });
+
   it('does not let a tap interrupt a level-up celebration', () => {
     emitPetEvent('PET_LEVEL_UP');
     emitPetEvent('TAPPED');

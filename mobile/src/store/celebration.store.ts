@@ -21,6 +21,28 @@ export type ModalCelebration =
   | { kind: 'accessory'; accessory: AccessoryUnlock }
   | { kind: 'questReady'; quest: QuestCompleted };
 
+/**
+ * Celebration tiers (Direction B "Crisp & Warm", docs/GAMIFICATION.md):
+ * - T1 habit done: XP toast + pet HAPPY (not queued here — `showToast`).
+ * - T2 quest ready, achievement, accessory: inline card, no modal.
+ * - T3 level-up (user, family, pet): non-blocking sheet.
+ */
+export type CelebrationTier = 2 | 3;
+
+export function tierOf(c: ModalCelebration): CelebrationTier {
+  return c.kind === 'levelUp' || c.kind === 'petLevelUp' ? 3 : 2;
+}
+
+/** What is on screen: one celebration; everything that arrived with it is merged in. */
+export interface Celebration {
+  id: number;
+  tier: CelebrationTier;
+  /** The headline item (highest tier first, then arrival order). */
+  primary: ModalCelebration;
+  /** The rest, shown as short lines on the same card. */
+  extras: ModalCelebration[];
+}
+
 export interface XpToast {
   id: number;
   personalXP: number;
@@ -30,7 +52,11 @@ export interface XpToast {
 
 interface CelebrationState {
   toast: XpToast | null;
-  queue: ModalCelebration[];
+  /**
+   * [0] is on screen; [1] (at most) holds everything that arrived meanwhile, merged into one.
+   * So there is only ever one celebration at a time and never a chain of them.
+   */
+  queue: Celebration[];
   showToast: (toast: Omit<XpToast, 'id'>) => void;
   clearToast: () => void;
   enqueue: (items: ModalCelebration[]) => void;
@@ -38,13 +64,47 @@ interface CelebrationState {
 }
 
 let toastId = 0;
+let celebrationId = 0;
+
+const itemsOf = (c: Celebration) => [c.primary, ...c.extras];
+
+/**
+ * Merges celebrations into one: the first T3 item (else the first item) leads, the rest become
+ * extras in arrival order; only one "quest ready" nudge is kept. Null when there is nothing.
+ */
+export function mergeCelebrations(items: ModalCelebration[]): Celebration | null {
+  let questReady = false;
+  const unique = items.filter((c) => {
+    if (c.kind !== 'questReady') return true;
+    if (questReady) return false;
+    questReady = true;
+    return true;
+  });
+  if (unique.length === 0) return null;
+  const lead = unique.find((c) => tierOf(c) === 3) ?? unique[0];
+  return {
+    id: ++celebrationId,
+    tier: tierOf(lead),
+    primary: lead,
+    extras: unique.filter((c) => c !== lead),
+  };
+}
 
 export const useCelebrationStore = create<CelebrationState>((set) => ({
   toast: null,
   queue: [],
   showToast: (toast) => set({ toast: { ...toast, id: ++toastId } }),
   clearToast: () => set({ toast: null }),
-  enqueue: (items) => set((s) => ({ queue: [...s.queue, ...items] })),
+  enqueue: (items) =>
+    set((s) => {
+      const [current, pending] = s.queue;
+      if (!current) {
+        const next = mergeCelebrations(items);
+        return { queue: next ? [next] : [] };
+      }
+      const next = mergeCelebrations([...(pending ? itemsOf(pending) : []), ...items]);
+      return { queue: next ? [current, next] : [current] };
+    }),
   dismiss: () => set((s) => ({ queue: s.queue.slice(1) })),
 }));
 

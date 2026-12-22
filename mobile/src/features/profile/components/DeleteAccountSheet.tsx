@@ -44,8 +44,9 @@ export function DeleteAccountSheet({ visible, onClose }: { visible: boolean; onC
 
   const submit = () =>
     remove.mutate(password, {
+      // Direction B haptics: destructive actions use `notification.warning`.
       onSuccess: () =>
-        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success),
+        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning),
       onError: () => void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error),
     });
 

@@ -1,7 +1,7 @@
 import * as Haptics from 'expo-haptics';
 import { useState } from 'react';
 import { Alert, Pressable, Share, StyleSheet, View } from 'react-native';
-import Animated, { ZoomIn } from 'react-native-reanimated';
+import Animated, { FadeIn } from 'react-native-reanimated';
 import { Share2, Trash2 } from 'lucide-react-native';
 import { AppText } from '@/components/ui/AppText';
 import { BackHeader } from '@/components/ui/BackHeader';
@@ -13,7 +13,7 @@ import { Screen } from '@/components/ui/Screen';
 import { useCreateInvite, useFamily, useInvites, useRevokeInvite } from '@/features/family/api';
 import { familyUi, ROLE_LABELS } from '@/features/family/roles';
 import { errorMessage } from '@/services/api/errors';
-import { fontWeights, makeStyles, radius, spacing, useTheme } from '@/theme';
+import { fontWeights, makeStyles, motion, radius, spacing, useTheme } from '@/theme';
 import type { CreatedInvite, FamilyRole } from '@/types/api';
 import { formatTimeLeft } from '@/utils/date';
 
@@ -73,7 +73,7 @@ export default function InviteScreen() {
           Гишүүн урих эрх зөвхөн эзэмшигч болон эцэг эхэд байна.
         </AppText>
       ) : created ? (
-        <Animated.View entering={ZoomIn.duration(220)}>
+        <Animated.View entering={FadeIn.duration(motion.duration.fade)}>
           <Card style={styles.codeCard}>
             <AppText variant="caption" color={colors.secondary}>
               {ROLE_LABELS[created.role]} эрхтэй урилгын код

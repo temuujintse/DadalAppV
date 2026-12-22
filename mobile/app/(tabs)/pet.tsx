@@ -1,8 +1,7 @@
 import * as Haptics from 'expo-haptics';
 import { useEffect, useRef, useState } from 'react';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
-import Animated, { FadeInDown } from 'react-native-reanimated';
-import { router } from 'expo-router';
+import { router, useIsFocused } from 'expo-router';
 import {
   Apple,
   Bath,
@@ -79,6 +78,8 @@ export default function PetScreen() {
   const history = usePetHistory();
   const state = usePetAnimationState();
   const [editing, setEditing] = useState(false);
+  // Tabs stay mounted: stop the pet's loops while another tab or screen is on top.
+  const focused = useIsFocused();
   const { colors } = useTheme();
   const styles = useStyles();
   useRefreshOnFocus([pet.refetch, accessories.refetch, history.refetch]);
@@ -135,12 +136,13 @@ export default function PetScreen() {
         </Pressable>
       </View>
 
-      <Animated.View entering={FadeInDown.duration(300)} style={styles.stage}>
+      <View style={styles.stage}>
         <AnimatedPet
           species={p.species}
           state={state}
           accessories={p.equipped.map((e) => e.assetKey)}
           size={250}
+          paused={!focused}
           onPress={() => emitPetEvent('TAPPED')}
           accessibilityLabel={`${p.name}. ${moodText(p.name, p.mood, sleeping)}`}
         />
@@ -151,7 +153,7 @@ export default function PetScreen() {
             {moodText(p.name, p.mood, sleeping)}
           </AppText>
         )}
-      </Animated.View>
+      </View>
 
       <Card>
         <View style={styles.rowBetween}>

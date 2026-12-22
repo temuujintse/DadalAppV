@@ -1,9 +1,10 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
-import Animated, { FadeInDown } from 'react-native-reanimated';
+import Animated, { LayoutAnimationConfig } from 'react-native-reanimated';
 import { ChevronRight, Pencil, UserPlus, Users } from 'lucide-react-native';
 import { AppText } from '@/components/ui/AppText';
+import { listItemEntering, listLayout } from '@/components/ui/motionPresets';
 import { Avatar } from '@/components/ui/Avatar';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -86,8 +87,7 @@ export default function FamilyScreen() {
 
   return (
     <Screen refreshing={refreshing} onRefresh={onRefresh}>
-      <Animated.View entering={FadeInDown.duration(350)}>
-        <Card style={styles.hero}>
+      <Card style={styles.hero}>
           <Avatar avatarKey={f.avatarKey} kind="family" size={72} />
           <View style={styles.heroTitle}>
             <AppText variant="title" align="center" numberOfLines={2}>
@@ -112,7 +112,6 @@ export default function FamilyScreen() {
             accessibilityLabel={`Гэр бүлийн дараагийн түвшин хүртэл ${progress.current} / ${progress.needed} XP`}
           />
         </Card>
-      </Animated.View>
 
       <View style={styles.sectionHeader}>
         <AppText variant="heading">Гишүүд ({memberCount})</AppText>
@@ -150,18 +149,20 @@ export default function FamilyScreen() {
           />
         </>
       ) : (
-        <View style={styles.list}>
-          {members.data.map((m, i) => {
-            const actionable =
-              !m.isMe &&
-              (familyUi.canChangeRole(myRole, m.role) || familyUi.canRemove(myRole, m.role));
-            return (
-              <Animated.View key={m.id} entering={FadeInDown.delay(40 * i).duration(300)}>
-                <MemberRow member={m} onPress={actionable ? () => setSelected(m) : undefined} />
-              </Animated.View>
-            );
-          })}
-        </View>
+        <LayoutAnimationConfig skipEntering>
+          <View style={styles.list}>
+            {members.data.map((m) => {
+              const actionable =
+                !m.isMe &&
+                (familyUi.canChangeRole(myRole, m.role) || familyUi.canRemove(myRole, m.role));
+              return (
+                <Animated.View key={m.id} entering={listItemEntering} layout={listLayout}>
+                  <MemberRow member={m} onPress={actionable ? () => setSelected(m) : undefined} />
+                </Animated.View>
+              );
+            })}
+          </View>
+        </LayoutAnimationConfig>
       )}
 
       {memberCount > 1 ? <LeaderboardCard /> : null}

@@ -1,9 +1,10 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import Animated, { FadeInDown, LinearTransition } from 'react-native-reanimated';
+import Animated, { LayoutAnimationConfig } from 'react-native-reanimated';
 import { Archive, ListChecks, Plus } from 'lucide-react-native';
 import { AppText } from '@/components/ui/AppText';
+import { listItemEntering, listLayout } from '@/components/ui/motionPresets';
 import { Button } from '@/components/ui/Button';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { Screen } from '@/components/ui/Screen';
@@ -94,17 +95,17 @@ export default function HabitsScreen() {
           }
         />
       ) : (
-        <View style={styles.list}>
-          {list.map((h, i) => (
-            <Animated.View
-              key={h.id}
-              entering={FadeInDown.delay(Math.min(i, 8) * 35).duration(280)}
-              layout={LinearTransition.duration(200)}
-            >
-              <HabitCard habit={h} />
-            </Animated.View>
-          ))}
-        </View>
+        // Only rows added after the list is shown animate in; keyed by the filter so switching
+        // active/archived shows the new list at once.
+        <LayoutAnimationConfig key={archived ? 'archived' : 'active'} skipEntering>
+          <View style={styles.list}>
+            {list.map((h) => (
+              <Animated.View key={h.id} entering={listItemEntering} layout={listLayout}>
+                <HabitCard habit={h} />
+              </Animated.View>
+            ))}
+          </View>
+        </LayoutAnimationConfig>
       )}
 
       <Pressable

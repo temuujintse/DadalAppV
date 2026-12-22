@@ -12,7 +12,8 @@ export default function OnboardingLayout() {
       screenOptions={{
         headerShown: false,
         contentStyle: { backgroundColor: colors.background },
-        animation: reduceMotion ? 'none' : 'slide_from_right',
+        // Platform-native push (iOS slide + swipe-back, Android default); none under Reduce Motion.
+        animation: reduceMotion ? 'none' : 'default',
       }}
     >
       <Stack.Screen name="family-setup" />

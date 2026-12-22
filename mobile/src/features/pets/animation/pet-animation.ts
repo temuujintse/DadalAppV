@@ -8,17 +8,21 @@ import type { PetMood } from '@/types/api';
 export type PetAnimationState =
   'IDLE' | 'HAPPY' | 'SAD' | 'EATING' | 'CARE' | 'LEVEL_UP' | 'SLEEPING' | 'CELEBRATE' | 'UNLOCK';
 
-/** How long each one-shot state plays before falling back to the base state. */
+/**
+ * How long each one-shot state plays before falling back to the base state (Direction B
+ * "Crisp & Warm", MOTION_RESEARCH §4): ~30% shorter than before, HAPPY ≤ 900ms (T1 celebration)
+ * and UNLOCK ≤ 1.2s (T2). The renderer's one-shot animations all finish inside these windows.
+ */
 export const TRANSIENT_MS: Record<PetAnimationState, number> = {
   IDLE: 0,
   SLEEPING: 0,
-  HAPPY: 1800,
-  SAD: 2600,
-  EATING: 2400,
-  CARE: 2200,
-  LEVEL_UP: 2600,
-  CELEBRATE: 2600,
-  UNLOCK: 2200,
+  HAPPY: 900,
+  SAD: 1800,
+  EATING: 1700,
+  CARE: 1550,
+  LEVEL_UP: 1800,
+  CELEBRATE: 1800,
+  UNLOCK: 1200,
 };
 
 /**

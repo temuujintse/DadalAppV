@@ -1,6 +1,5 @@
 import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
-import Animated, { FadeInDown } from 'react-native-reanimated';
 import { Lock, Sparkles, Trophy, BarChart3 } from 'lucide-react-native';
 import { AnimatedNumber } from '@/components/ui/AnimatedNumber';
 import { AppText } from '@/components/ui/AppText';
@@ -62,7 +61,7 @@ export default function ProgressScreen() {
         onPress={() => router.push('/ai/insights')}
       />
 
-      <Animated.View entering={FadeInDown.duration(300)}>
+      <View>
         <Card style={styles.hero}>
           <View style={styles.levelBubble}>
             <Sparkles size={20} color={colors.onXp} />
@@ -83,7 +82,7 @@ export default function ProgressScreen() {
             {g.level + 1}-р түвшин хүртэл {g.xpForNextLevel - g.xpIntoLevel} XP үлдлээ
           </AppText>
         </Card>
-      </Animated.View>
+      </View>
 
       <View style={styles.statsGrid}>
         <Stat label="Нийт биелэлт" value={g.totalCompletions} />

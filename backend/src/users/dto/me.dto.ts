@@ -75,3 +75,11 @@ export class UploadPhotoDto {
   @MaxLength(90_000)
   image: string;
 }
+
+export class DeleteAccountDto {
+  @ApiProperty({ description: 'Current password (re-authentication)', maxLength: 128 })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(128)
+  password: string;
+}

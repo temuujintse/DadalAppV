@@ -75,6 +75,8 @@ async function rawFetch(path: string, options: RequestOptions, accessToken?: str
 }
 
 async function parse<T>(res: Response): Promise<T> {
+  // 204 No Content (e.g. DELETE /users/me) has no envelope to read.
+  if (res.status === 204) return undefined as T;
   let json: SuccessEnvelope<T> | ErrorEnvelope;
   try {
     json = (await res.json()) as SuccessEnvelope<T> | ErrorEnvelope;

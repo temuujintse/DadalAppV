@@ -203,7 +203,8 @@ Feature-ийн fallback: **Pet** → template (алдаа хэрэглэгчид
 - `mobile/src/features/ai/api.ts` — TanStack Query hooks: `useAIStatus`, `usePendingRecommendations`, `useRecommend` (зорилго бүрт нэг `idempotencyKey`, `expo-crypto randomUUID`), `useAcceptRecommendation` (habits-ийг invalidate), `useRejectRecommendation` (optimistic хасалт), `useConversations`, `useConversation`, `useSendChat`, `useDeleteConversation`, `useDayPlans`, `useGeneratePlan`, `useConfirmPlan`, `useRegeneratePlan`, `usePetInteraction` (`POST /ai/pet/interact {}` — event дамжуулдаггүй, сервер сонгоно), `useAnalytics`.
 - `app/ai/coach.tsx` — "AI зөвлөгч": Segmented таб `ideas` (Дадлын санал) | `plan` (`PlannerTab`) | `chat` (Ярилцах). AI идэвхгүй бол `reason`-оор `DISABLED_TEXT` харуулна.
 - `app/ai/insights.tsx` — "Ахицын тайлан" (weekly/monthly), `insightStatus`-аар metrics-ийг AI-гүй ч харуулна. "Миний ахиц" (`app/progress.tsx`)-аас нэвтэрнэ.
-- Components: `AICoachEntry` (Home карт, `status.enabled` үед л харагдана; хүлээгдэж буй саналын тоо), `AIRecommendationCard`, `AIMessageBubble`, `AIThinkingIndicator`, `PlannerTab`, `PetMessageBubble` (`app/pet.tsx` дээр; `animation`-ийг pet event болгон тоглуулна — `docs/PET_SYSTEM.md` §6; `suggestedAction` → `/progress`, `/habits`, `/quests` товч).
+- `mobile/src/features/ai/preferences.ts` — `useAIPreferences`, `useSetAIEnabled` (opt-out, §13.8).
+- Components: `AIPreferenceCard` (Профайл tab), `AIDisabledNotice` («AI унтраалттай» + асаах товч), `AICoachEntry` (Home карт, `status.enabled` үед харагдана, `USER_DISABLED` үед `AIDisabledNotice`; хүлээгдэж буй саналын тоо), `AIRecommendationCard`, `AIMessageBubble`, `AIThinkingIndicator`, `PlannerTab`, `PetMessageBubble` (`app/pet.tsx` дээр; `animation`-ийг pet event болгон тоглуулна — `docs/PET_SYSTEM.md` §6; `suggestedAction` → `/progress`, `/habits`, `/quests` товч).
 - AI хүсэлтүүд offline outbox-оор явахгүй (онлайн л).
 
 ## 13. Мэдэгдэж буй дутагдал
@@ -215,8 +216,8 @@ Feature-ийн fallback: **Pet** → template (алдаа хэрэглэгчид
 5. **`LEVEL_UP`, `HABIT_COMPLETED`, `PET_CARE` pet event-ийг апп ашигладаггүй**: mobile event дамжуулдаггүй, `chooseEvent` эдгээрийг сонгодоггүй.
 6. **Context доторх хэрэглэгчийн текст "trusted" блокт**: дадлын гарчиг (хэрэглэгч бичсэн) болон pet-ийн нэр `untrusted()` хүрээгүй, "trusted" гэсэн JSON-д очдог — prompt injection-ий жижиг цонх.
 7. **`AIUsageLog.estimatedCost`** бөглөгддөггүй; зардлын хяналт/dashboard байхгүй.
-8. **Mobile-д AI тохиргооны (opt-out) UI байхгүй**: backend `PATCH /ai/preferences` бий, mobile дуудахгүй.
-9. Retention нь зөвхөн `GET /ai/conversations` дуудахад ажиллана (cron байхгүй; Render унтдаг).
+8. ~~Mobile-д AI тохиргооны (opt-out) UI байхгүй~~ — **шийдэгдсэн (эзэмшигчийн шийдвэр 2026-12-17, нууцлалын нээлттэй асуудал #2)**: Профайл tab-д "AI туслах" switch (`features/ai/components/AIPreferenceCard.tsx`) `GET/PATCH /ai/preferences { aiEnabled }`-ийг дуудна (`features/ai/preferences.ts`: онлайн л, outbox-оор явахгүй; offline/сүлжээний алдаа → «AI тохиргоог өөрчлөхөд интернэт холболт шаардлагатай.»; `preferences` ба `ai/status` кэшийг optimistic сольж, алдаа гарвал буцаана; дараа нь `['ai']`-г invalidate). Унтраасан үед backend orchestrator бүх AI дуудлагыг `USER_DISABLED`-ээр татгалзана (сервер талын `DISABLED`/`NOT_CONFIGURED` давуу). Entry point-ууд: Home `AICoachEntry`, `app/ai/coach.tsx`, `app/ai/insights.tsx`-ийн AI тайлбарын карт `reason === 'USER_DISABLED'` үед `AIDisabledNotice` («AI унтраалттай» + «AI-г асаах» товч) харуулна; insights-ийн тоон metrics AI-гүй хэвээр харагдана. Pet bubble template-ээр ажиллана.
+9. Retention нь зөвхөн `GET /ai/conversations` дуудахад ажиллана (cron байхгүй; Render унтдаг). Эзэмшигчийн шийдвэр 2026-12-17 (#3): cron нэмэхгүй — 30 хоногоос хуучин яриа хэрэглэгч AI чатыг дараа нээхэд устна, бүртгэл устгахад шууд устна (`docs/PRIVACY_POLICY.md`).
 10. `AIPlan.COMPLETED` статус хэрэглэгдэхгүй.
 11. Тусдаа content moderation (жишээ нь OpenAI Moderation) байхгүй; зөвхөн prompt дүрэм + regex шүүлтүүр.
 
@@ -227,7 +228,7 @@ ARCHITECTURE §10 зөвхөн "Дараагийн AI phase: Phase 6 Security & 
 - §13-ын 6: context-ийн хэрэглэгчийн текстийг `untrusted()` хүрээнд оруулах.
 - `estimatedCost` тооцох, feature бүрийн token/latency хяналт.
 - Moderation давхарга (хүүхдийн аккаунтад).
-- Mobile AI opt-out тохиргоо.
+- ~~Mobile AI opt-out тохиргоо~~ — хийгдсэн (§13.8).
 
 ## 15. Зөрчил / нээлттэй асуулт
 
@@ -236,7 +237,7 @@ ARCHITECTURE §10 зөвхөн "Дараагийн AI phase: Phase 6 Security & 
    - `AIRecommendation`: §9 `requestHash UNIQUE(userId, requestHash)` гэсэн; код `requestKey` + `@@unique([userId, requestKey, position])`.
    - `AIConversation`: §9 `deletedAt` (soft delete) гэсэн; код hard delete, `deletedAt` талбаргүй.
    - `AIUsageLog.estimatedCost`: §9-д бий, код бөглөдөггүй.
-3. **Opt-out UI**: `app/ai/coach.tsx`-ийн `USER_DISABLED` текст "Та AI зөвлөгчийг тохиргооноос унтраасан" гэдэг ч апп-д ийм тохиргоо байхгүй (backend л бий).
+3. ~~**Opt-out UI**~~ — шийдэгдсэн: Профайл → "AI туслах" switch (§13.8).
 4. **Алдаатай дуудлага квотод тоологдох** нь зориуд (кодын тайлбар "errors count too") — эзэмшигчийн шийдвэр биш; баталгаажуулах.
 5. **Pet AI fallback-ийг өдрийн кэш болгох** нь зориуд эсэх тодорхойгүй (§13.4).
 6. **Phase 6-ийн хамрах хүрээ** тодорхойгүй (§14).

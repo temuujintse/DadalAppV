@@ -2,8 +2,9 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { Controller, useForm, useWatch } from 'react-hook-form';
+import { useState } from 'react';
 import { ActivityIndicator, Alert, StyleSheet, View } from 'react-native';
-import { Camera, Gift, TrendingUp } from 'lucide-react-native';
+import { Camera, Gift, ShieldCheck, Trash2, TrendingUp } from 'lucide-react-native';
 import { z } from 'zod';
 import { AppText } from '@/components/ui/AppText';
 import { Avatar } from '@/components/ui/Avatar';
@@ -15,12 +16,15 @@ import { PressableScale } from '@/components/ui/PressableScale';
 import { FormError } from '@/components/ui/FormError';
 import { Screen } from '@/components/ui/Screen';
 import { TextField } from '@/components/ui/TextField';
+import { openPrivacyPolicy } from '@/config/links';
 import { useLogout, useMe } from '@/features/auth/api';
 import { displayNameSchema } from '@/features/auth/schemas';
 import { ROLE_LABELS } from '@/features/family/roles';
 import { useRemovePhoto, useUpdateProfile, useUploadPhoto } from '@/features/profile/api';
 import { pickProfilePhoto, PhotoSource } from '@/features/profile/pick-photo';
+import { AIPreferenceCard } from '@/features/ai/components/AIPreferenceCard';
 import { AppearanceCard } from '@/features/profile/components/AppearanceCard';
+import { DeleteAccountSheet } from '@/features/profile/components/DeleteAccountSheet';
 import { MotionCard } from '@/features/profile/components/MotionCard';
 import { NotificationsCard } from '@/features/notifications/components/NotificationsCard';
 import { SyncCard } from '@/features/sync/components/SyncCard';
@@ -42,6 +46,7 @@ export default function ProfileScreen() {
   const removePhoto = useRemovePhoto();
   const logout = useLogout();
   const pendingSync = useOutboxStore(selectPendingCount);
+  const [deleteOpen, setDeleteOpen] = useState(false);
 
   const { control, handleSubmit, formState } = useForm<ProfileForm>({
     resolver: zodResolver(profileSchema),
@@ -203,13 +208,32 @@ export default function ProfileScreen() {
 
       <NotificationsCard />
 
+      <AIPreferenceCard />
+
       <AppearanceCard />
 
       <MotionCard />
 
       <SyncCard />
 
+      <EntryRow
+        icon={<ShieldCheck size={22} color={colors.rewardIcon} />}
+        title="Нууцлалын бодлого"
+        subtitle="Хөтөч дээр нээгдэнэ"
+        onPress={() => void openPrivacyPolicy()}
+      />
+
       <Button title="Гарах" variant="danger" loading={logout.isPending} onPress={confirmLogout} />
+
+      <Button
+        title="Бүртгэл устгах"
+        variant="danger"
+        icon={<Trash2 size={18} color={colors.errorText} />}
+        accessibilityHint="Бүртгэл устгах цонх нээнэ"
+        onPress={() => setDeleteOpen(true)}
+      />
+
+      <DeleteAccountSheet visible={deleteOpen} onClose={() => setDeleteOpen(false)} />
     </Screen>
   );
 }

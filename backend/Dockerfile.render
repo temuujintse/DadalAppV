@@ -25,6 +25,8 @@ RUN DATABASE_URL=postgresql://build:build@localhost:5432/build npm ci
 COPY tsconfig.json tsconfig.build.json nest-cli.json ./
 COPY src ./src
 RUN npm run build
+# Public pages served by the API (GET /privacy).
+COPY static ./static
 
 ENV NODE_ENV=production SEED_ON_BOOT=true
 USER node

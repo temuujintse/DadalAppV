@@ -2,13 +2,14 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { Link } from 'expo-router';
 import { useRef } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { StyleSheet, TextInputInstance, View } from 'react-native';
+import { Pressable, StyleSheet, TextInputInstance, View } from 'react-native';
 import { AppText } from '@/components/ui/AppText';
 import { BackHeader } from '@/components/ui/BackHeader';
 import { Button } from '@/components/ui/Button';
 import { FormError } from '@/components/ui/FormError';
 import { Screen } from '@/components/ui/Screen';
 import { TextField } from '@/components/ui/TextField';
+import { openPrivacyPolicy } from '@/config/links';
 import { useRegister } from '@/features/auth/api';
 import { RegisterForm, registerSchema } from '@/features/auth/schemas';
 import { ApiError, errorMessage } from '@/services/api/errors';
@@ -116,6 +117,22 @@ export default function RegisterScreen() {
         )}
       />
 
+      <Pressable
+        onPress={() => void openPrivacyPolicy()}
+        accessibilityRole="link"
+        accessibilityLabel="Бүртгүүлснээр та Нууцлалын бодлогыг зөвшөөрнө. Нууцлалын бодлого нээх"
+        accessibilityHint="Хөтөч дээр нээгдэнэ"
+        style={styles.policy}
+      >
+        <AppText variant="caption" color={colors.secondary} align="center">
+          Бүртгүүлснээр та манай{' '}
+          <AppText variant="caption" color={colors.primaryText} style={styles.link}>
+            Нууцлалын бодлого
+          </AppText>
+          -г зөвшөөрч байна.
+        </AppText>
+      </Pressable>
+
       <View style={styles.switchRow}>
         <AppText color={colors.secondary}>Бүртгэлтэй юу?</AppText>
         <Link href="/login" replace>
@@ -131,4 +148,6 @@ export default function RegisterScreen() {
 const styles = StyleSheet.create({
   header: { gap: spacing.xs },
   switchRow: { flexDirection: 'row', gap: spacing.xs, justifyContent: 'center' },
+  policy: { minHeight: 44, justifyContent: 'center' },
+  link: { textDecorationLine: 'underline' },
 });

@@ -51,6 +51,8 @@ RUN npm ci --omit=dev --ignore-scripts \
      node_modules/@prisma/config \
   && npm cache clean --force
 COPY --from=build /app/dist ./dist
+# Public pages served by the API (GET /privacy).
+COPY static ./static
 USER node
 EXPOSE 3000
 HEALTHCHECK --interval=15s --timeout=4s --start-period=20s --retries=3 \

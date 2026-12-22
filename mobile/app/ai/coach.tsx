@@ -25,6 +25,7 @@ import {
   useRejectRecommendation,
   useSendChat,
 } from '@/features/ai/api';
+import { AIDisabledNotice } from '@/features/ai/components/AIDisabledNotice';
 import { AIMessageBubble } from '@/features/ai/components/AIMessageBubble';
 import { AIRecommendationCard } from '@/features/ai/components/AIRecommendationCard';
 import { AIThinkingIndicator } from '@/features/ai/components/AIThinkingIndicator';
@@ -39,7 +40,7 @@ type Tab = 'ideas' | 'plan' | 'chat';
 const DISABLED_TEXT: Record<NonNullable<AIStatus['reason']>, string> = {
   NOT_CONFIGURED: 'AI зөвлөгч одоогоор тохируулагдаагүй байна. Аппын бусад хэсэг хэвийн ажиллана.',
   DISABLED: 'AI зөвлөгч түр унтарсан байна. Дараа дахин үзээрэй.',
-  USER_DISABLED: 'Та AI зөвлөгчийг тохиргооноос унтраасан байна.',
+  USER_DISABLED: 'Та AI туслахыг Профайл хэсгээс унтраасан байна.',
 };
 
 /** AI Habit Coach: goal → up to 3 proposals (accept = real habit), plus a coach chat. */
@@ -80,6 +81,10 @@ export default function AICoachScreen() {
       ) : status.isError && !s ? (
         <View style={styles.pad}>
           <InlineError message={errorMessage(status.error)} onRetry={() => void status.refetch()} />
+        </View>
+      ) : s?.reason === 'USER_DISABLED' ? (
+        <View style={styles.pad}>
+          <AIDisabledNotice />
         </View>
       ) : !s?.enabled ? (
         <EmptyState

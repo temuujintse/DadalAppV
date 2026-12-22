@@ -5,13 +5,20 @@ import { AppText } from '@/components/ui/AppText';
 import { PressableScale } from '@/components/ui/PressableScale';
 import { makeStyles, radius, spacing, useTheme } from '@/theme';
 import { useAIStatus, usePendingRecommendations } from '../api';
+import { AIDisabledNotice } from './AIDisabledNotice';
 
-/** Home entry to the AI coach; hidden while AI is unavailable for this user. */
+/**
+ * Home entry to the AI coach. Opted out (USER_DISABLED) → short "AI унтраалттай" card with a
+ * turn-on button; hidden while AI is unavailable server-side.
+ */
 export function AICoachEntry() {
   const { colors } = useTheme();
   const styles = useStyles();
   const status = useAIStatus();
   const pending = usePendingRecommendations();
+  if (status.data?.reason === 'USER_DISABLED') {
+    return <AIDisabledNotice message="AI зөвлөгчийг ашиглахын тулд AI туслахыг асаана уу." />;
+  }
   if (!status.data?.enabled) return null;
   const count = pending.data?.length ?? 0;
   return (

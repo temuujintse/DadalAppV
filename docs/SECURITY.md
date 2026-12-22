@@ -38,6 +38,13 @@
 - Амжилттай reset: кодыг нэг удаа claim (CAS), нууц үг солих, **хэрэглэгчийн бүх session-ийг** `PASSWORD_RESET`-ээр цуцлах, audit — нэг transaction-д.
 - Имэйл: Resend HTTP API (`src/mail/mail.service.ts`), 10 сек timeout, хэзээ ч throw хийхгүй.
 
+### 2.5 Бүртгэл устгах (`src/users/account-deletion.service.ts`)
+- `DELETE /api/v1/users/me` `{ password }` — нууц үгээр дахин баталгаажуулна (argon2 verify transaction-оос гадна, хэрэглэгч олдохгүй ч dummy hash-аар шалгана), буруу бол 401 `INVALID_PASSWORD`. Sensitive limiter (10/мин/IP).
+- Hard delete хийхгүй: completion, XP ledger (append-only), audit нь `User`-д `onDelete: Restrict`-ээр холбогдсон тул `User` мөрийг **anonymize** хийнэ: `email = deleted+<id>@invalid` (RFC 6761 `.invalid`, unique), `passwordHash = '!deleted'` (argon2 hash биш → verify үргэлж false), `status = DISABLED`, `deletedAt`; профайлын нэр "Устгагдсан хэрэглэгч", avatar `fox`, зураг/тохиргоо цэвэрлэнэ.
+- Устгах: push token, нууц үг сэргээх код, профайл зураг, бүх AI өгөгдөл (яриа/мессеж, санал+feedback, төлөвлөгөө, insight, pet AI мессеж, usage log, AI тохиргоо), notification, sync operation payload, completion-гүй PERSONAL дадал (хэрэглэгчийн үүсгэсэн, soft-delete болсон ч). Хоосолно (мөр нь түүхэнд үлдэнэ): completion `note`, өөрийн redemption `note` (эцэг эхийн `decisionNote` үлдэнэ), pet нэр → `Бамбаа`, completion-тэй PERSONAL дадал → `title "Устгагдсан дадал"`, `description`/`reminderTime` null, `ARCHIVED` + `deletedAt`. Хадгална: FAMILY дадал, completion мөр, XP ledger, audit. Бүх session revoke (`ACCOUNT_DELETED`); guard/refresh нь `deletedAt`/`status`-ийг хүсэлт бүрт шалгадаг тул бусад төхөөрөмжийн token шууд хүчингүй.
+- Гэр бүл: одоогийн leave дүрэм (OWNER + бусад гишүүн → 409 `OWNER_MUST_TRANSFER`; ганцаараа → гэр бүл soft-delete). Бүгд нэг serializable transaction — алдаа гарвал юу ч өөрчлөгдөхгүй.
+- Үлдэх (anonymized `User`-ээр): completion, XP ledger, streak, achievement, pet (нэр нь хэрэглэгчийн өгсөн текст байж болно), quest progress, reward/redemption түүх, audit log.
+
 ## 3. Authorization (family-scoped)
 
 - **`FamilyAccessService`** (`src/families/family-access.service.ts`): гэр бүлийг зөвхөн `FamilyMember.userId` (UNIQUE)-ээр DB-ээс олно; soft-delete болсон гэр бүлийг тооцохгүй. Гэр бүлгүй бол 404 `NOT_IN_FAMILY`. Family-scoped query бүр эндээс эхэлнэ.
@@ -57,7 +64,7 @@
 | Throttler | Хязгаар | Хамрах хүрээ |
 |---|---|---|
 | `default` | `RATE_LIMIT_DEFAULT` (120) / 60 сек | Бүх route (`/health`-ээс бусад) |
-| `sensitive` | `RATE_LIMIT_AUTH` (10) / 60 сек | `@SensitiveRateLimit()`: `/auth/register`, `/auth/login`, `/auth/refresh`, `/auth/password/forgot`, `/auth/password/reset`, `/families/join`, `/ai/coach/recommendations` (POST), `/ai/coach/chat`, `/ai/planner/generate`, `/ai/planner/:id/regenerate` |
+| `sensitive` | `RATE_LIMIT_AUTH` (10) / 60 сек | `@SensitiveRateLimit()`: `/auth/register`, `/auth/login`, `/auth/refresh`, `/auth/password/forgot`, `/auth/password/reset`, `/families/join`, `DELETE /users/me`, `/ai/coach/recommendations` (POST), `/ai/coach/chat`, `/ai/planner/generate`, `/ai/planner/:id/regenerate` |
 
 Бусад хамгаалалт: AI өдрийн квот (`AI_DAILY_USER_LIMIT`, default 10, хэрэглэгчийн timezone-ий шөнө дундаас), pet care cooldown (429 `CARE_COOLDOWN`), нууц үг сэргээх кодын 5 оролдлого. Хэтэрвэл 429 `RATE_LIMITED`.
 
@@ -90,7 +97,7 @@
   - Хүргэгдээгүй reset код, prompt injection сэжиг — зөвхөн `userId`.
   - Resend-ийн алдааны response body-г log-д бичнэ.
 - `AIUsageLog` — token, latency, model, алдааны код; **prompt, хувийн мэдээлэл хадгалахгүй**.
-- `AuditLog` (append-only): гэр бүл, гишүүн, урилга, role, ownership, habit, quest claim, reward, redemption, AI санал, бүртгэл, session reuse, нууц үг сэргээлт. `ip`-г одоогоор зөвхөн `USER_REGISTERED`-д бичнэ. Login/logout audit хийгддэггүй.
+- `AuditLog` (append-only): гэр бүл, гишүүн, урилга, role, ownership, habit, quest claim, reward, redemption, AI санал, бүртгэл, session reuse, нууц үг сэргээлт. `ip`-г одоогоор зөвхөн `USER_REGISTERED`, `USER_DELETED`-д бичнэ. Login/logout audit хийгддэггүй.
 
 ## 8. Хүүхдийн өгөгдөл
 
@@ -115,7 +122,7 @@
 
 ## 10. Тест
 
-`backend/test/security.e2e-spec.ts`: хуурамч/өөр issuer/`alg:none`/хугацаа дууссан JWT, logout-ын дараах token, security header, том body → 413, буруу JSON → 400, нууц талбар (passwordHash г.м.) хариунд гарахгүй, injection текстийг өгөгдөл гэж хадгалах. Бусад e2e: гэр бүлийн тусгаарлалт, зэрэг join/claim/approve/care, AI квот/opt-out. 2026-12-10: e2e 12 suite / 135 тест ✓.
+`backend/test/security.e2e-spec.ts`: хуурамч/өөр issuer/`alg:none`/хугацаа дууссан JWT, logout-ын дараах token, security header, том body → 413, буруу JSON → 400, нууц талбар (passwordHash г.м.) хариунд гарахгүй, injection текстийг өгөгдөл гэж хадгалах. Бусад e2e: гэр бүлийн тусгаарлалт, зэрэг join/claim/approve/care, AI квот/opt-out. `test/account-deletion.e2e-spec.ts`: бүртгэл устгах (буруу нууц үг, OWNER 409/ганцаараа, token revoke, ledger хадгалагдах, PERSONAL дадал устгах/хоослох, note цэвэрлэх, `decisionNote` үлдэх, pet нэр reset, ижил имэйлээр дахин бүртгүүлэх) + `GET /privacy`. 2026-12-17: e2e 13 suite / 154 тест ✓.
 
 ## 11. Мэдэгдэж буй сул тал (нээлттэй)
 
@@ -125,7 +132,7 @@
 4. **Throttler storage in-memory** — олон instance-д хязгаар instance тус бүрт тусдаа, restart-д тэглэгдэнэ. Render нэг instance дээр хор багатай; scale хийхэд Redis storage хэрэгтэй.
 5. **Нууц үг сэргээх:** (a) `forgot` нь бүртгэлгүй имэйлд DB бичилт, имэйл илгээлтгүйгээр шууд буцдаг → хариуны хугацаагаар enumeration боломжтой; (b) шинэ код бүр 5 оролдлого шинээр өгдөг, зөвхөн IP-ийн 10/мин хязгаартай; (c) pepper нь `INVITE_TOKEN_SECRET`-тэй ижил (нэг secret алдагдвал хоёуланд нөлөөлнө).
 6. **Register-ийн `EMAIL_TAKEN`** имэйл бүртгэлтэй эсэхийг ил гаргана (UX-ийн сонголт; sensitive limiter-ээр хязгаарлагдсан).
-7. **Account устгах / өгөгдөл экспортлох** endpoint байхгүй (`User.deletedAt` ашиглагдаагүй).
+7. **Өгөгдөл экспортлох** endpoint байхгүй. (Бүртгэл устгах `DELETE /users/me` 2026-12-17 нэмэгдсэн — §2.5.)
 8. **Notification тохиргоо мөрдөгдөхгүй:** `UserProfile.notificationSettings` хэзээ ч уншигддаггүй — push/inbox хэрэглэгчийн тохиргоог харгалзахгүй (spec §12.8).
 9. **Login/logout audit, IP** бүртгэгддэггүй (зөвхөн register-т IP).
 10. **Хүүхдийн бүртгэлд имэйл + нууц үг шаардлагатай**, эцэг эхийн зөвшөөрлийн урсгал байхгүй.

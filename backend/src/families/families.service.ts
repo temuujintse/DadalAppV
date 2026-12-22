@@ -248,6 +248,17 @@ export class FamiliesService {
     );
   }
 
+  /**
+   * Account deletion: leaves the caller's family inside the caller's transaction with the same
+   * rules as a normal leave (OWNER with other members → OWNER_MUST_TRANSFER; last member →
+   * family soft-deleted). Returns null when the user is not in a family.
+   */
+  async leaveForAccountDeletion(tx: PrismaTx, userId: string): Promise<LeaveResultDto | null> {
+    const membership = await this.access.findMembership(userId, tx);
+    if (!membership) return null;
+    return this.leave(tx, membership);
+  }
+
   private async leave(tx: PrismaTx, actor: MembershipWithFamily): Promise<LeaveResultDto> {
     if (actor.role === FamilyRole.OWNER) {
       const others = await tx.familyMember.count({

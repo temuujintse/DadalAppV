@@ -12,7 +12,8 @@ export function configureApp(app: INestApplication): void {
   const config = app.get(ConfigService<Env, true>);
   const isProd = config.get('NODE_ENV', { infer: true }) === 'production';
 
-  app.setGlobalPrefix(API_PREFIX);
+  // Public pages that must live at the site root (App Store / Play privacy policy URL).
+  app.setGlobalPrefix(API_PREFIX, { exclude: ['privacy'] });
   app.use(helmet());
 
   const origins = config.get('CORS_ORIGINS', { infer: true }).trim();

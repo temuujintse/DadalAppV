@@ -1,6 +1,6 @@
 # Family Habit — Roadmap
 
-> Огноо: 2026-12-10 · Эх сурвалж: `docs/ARCHITECTURE.md` §8, git log, UX хэрэгжүүлэлтийн төлөвлөгөө (§4–5) — нийтэлсэн хувилбар: https://claude.ai/artifact/W7RM4bVnYRJNvVqt7Y1d1p
+> Огноо: 2026-12-10, шинэчилсэн 2026-12-17 (§3a, D14 ✅, D15–D18, D19–D21 нууцлал) · Эх сурвалж: `docs/ARCHITECTURE.md` §8, git log, UX хэрэгжүүлэлтийн төлөвлөгөө (§4–5) — нийтэлсэн хувилбар: https://claude.ai/artifact/W7RM4bVnYRJNvVqt7Y1d1p
 > Бүтээгдэхүүний шаардлага: `docs/PRD.md`. Ачаалал = нэг хөгжүүлэгчийн хүн-өдөр (төлөвлөгөөний тооцоо). Нийт UX ажил ≈ 105–135 өдөр, release blocker-ийг оруулаагүй.
 
 ## 1. Хийгдсэн phase-ууд
@@ -35,7 +35,28 @@
 | Android build | FH-Mobile / Owner | EAS Android production build + Google Play submit (`docs/DEPLOYMENT.md`). |
 | `RESEND_API_KEY` + `MAIL_FROM` | Owner | Render env; үгүй бол нууц үг сэргээх имэйл явахгүй. |
 | APNs key | Owner | EAS iOS push credential. |
-| (D14) `expo-updates` | FH-Mobile | Шийдвэр гарвал нэмж, `eas update` channel тохируулах — дараагийн JS ажлыг OTA-аар. |
+| ~~(D14) `expo-updates`~~ ✅ | FH-Mobile | 2026-12-14 хийгдсэн (`d8f31c3`): channel `development`/`preview`/`production`, `npm run ota` (preview), `npm run ota:prod`. |
+| App Store бэлтгэл | Owner | Demo бүртгэл (reviewer-т), App Privacy label, 6.9" screenshot, support URL, насны ангилал. `supportsTablet: true` бол iPad screenshot + layout шалгалт. Render free instance унтдаг тул review-ийн үеэр сэрүүн байлгах. |
+
+Sprint 0-ийн бүртгэл устгах дүрэм: OWNER өөр гишүүнтэй бол эхлээд эзэмшил шилжүүлэх ёстой (одоо байгаа "Owner гарах" дүрэм, ARCHITECTURE §3); ганцаараа бол гэр бүл soft-delete. D17-оор өөрчлөгдөж болно.
+
+## 3a. Дараалал (2026-12-17)
+
+Owner-ийн хүлээн авсан сайжруулалтын саналыг (Pet Evolution, Family Challenge, Insights, Pet Customization, Parent Dashboard) кодтой тулгаж эрэмбэлэв. Саналын "Core stability" хэсгийн ихэнх нь аль хэдийн хэрэгжсэн: XP ledger append-only + REVERSAL, idempotency key + unique `completionKey`, outbox CONFLICT/REJECTED, quest-ийн ахицыг эх өгөгдлөөс дахин тоолох, achievement нэг удаа, reward XP зөвхөн approve үед, pet care cooldown. Үлдсэн нь streak pause/freeze (#11) ба серверээс илгээх мэдэгдэл (#12).
+
+1. **Sprint 0** — release blocker (§2).
+2. **Variant C Sprint B** — Today дахин загвар (өдрийн цагираг, pet карт, HabitPill, WeekStrip, гишүүн сонгогч, template empty state) + backend (`timeOfDay`, 7 хоногийн хураангуй, гишүүдийн өнөөдөр). Энэ API-г #14(1) эцэг эхийн самбар / Parent Dashboard дахин ашиглана.
+3. **Streak хамгаалалт** — #11.
+4. **Engagement** — #21 Pet Evolution, #22 Family Challenge bonus, #23 XP floating / completion animation, #24 AI-гүй статистик (Insights) дэлгэц, #25 Parent Dashboard (#14(1)-ийг өргөтгөнө).
+5. **Дараа** — Pet өрөө/тавилга, улирлын event, widget (#17), Apple Health, олон амьтан.
+
+| # | Ажил | Эзэн | Өдөр | Эрсдэл | Шийдвэр |
+|---|---|---|---|---|---|
+| 21 | Pet Evolution: Baby → Teen → Adult → Legendary, үе шат бүрт SVG хэлбэр (9 төлөв хэвээр) | FH-AI-Game | 5–7 | Дунд | D16 |
+| 22 | Family Challenge: долоо хоногийн гэр бүлийн quest-д "бүх гишүүн оролцвол bonus" + тусгай reward | FH-AI-Game | 3–4 | Бага-дунд | D18 |
+| 23 | XP floating animation, completion feedback, pet emotion transition | FH-AI-Game + FH-Mobile | 2–3 | Бага | – |
+| 24 | Habit Insights (AI-гүй): өдөр/долоо хоног/сар, хамгийн тогтвортой дадал, өмнөх сартай харьцуулалт — backend metrics бий | FH-AI-Game | 3–4 | Бага | – |
+| 25 | Parent Dashboard: хүүхэд бүрийн ахиц, алгассан дадал, шагналын хүсэлт | FH-Mobile + FH-Backend | 4–5 | Дунд | D7/D8 хэсэгчлэн |
 
 ## 3. UX sprint-үүд
 
@@ -110,6 +131,14 @@ Privacy policy ─ #9, #14(3), #16b
 
 **Шийдсэн:** D1 (A + B: pause + долоо хоногийн автомат freeze, XP-ээр худалдахгүй, SHARED-д гэр бүлийн түвшинд) ба D2 (pause ≤ 14 хоног, FAMILY/SHARED-г OWNER/PARENT, quest/achievement-д тоологдохгүй) — ARCHITECTURE §13, 2026-12-09.
 
+Нууцлалын шийдвэрүүд (owner 2026-12-17, "санал ёсоор" — `docs/PRIVACY_POLICY.md` нээлттэй асуудал #2–#4):
+
+| ID | Шийдвэр | Эзэн |
+|---|---|---|
+| D19 | **AI opt-out:** Профайл табд "AI туслах" асаах/унтраах унтраалга (одоо байгаа `GET`/`PATCH /ai/preferences`, `aiEnabled`). Унтраалттай = тухайн хэрэглэгчид AI дуудлага огт хийхгүй; AI-ийн орох цэгүүд богино "AI унтраалттай" төлөв + дахин асаах зам харуулна. Хуучин AI өгөгдлийг устгахгүй. | FH-AI-Game |
+| D20 | **AI чатын retention:** cron нэмэхгүй. Сүүлийн мессежээс 30+ хоног болсон яриа хэрэглэгч AI чатыг дараа нээхэд (`GET /ai/conversations`) устгагдана (одоогийн үйлдэл); аккаунт устгахад шууд. Policy-д ийм утгаар бичсэн. | — (policy) |
+| D21 | **Бүртгэл устгахад чөлөөт текст:** хэрэглэгчийн үүсгэсэн PERSONAL дадал устгана (FK/ledger саад болвол архивлаж `title` → "Устгагдсан дадал", `description`/`reminderTime` → null); хэрэглэгчийн бичсэн биелэлтийн `note`, шагналын хүсэлтийн `note` хоосолно (эцэг эхийн `decisionNote` үлдэнэ); pet нэр төрлийн анхны нэр рүү. Гэр бүлийн дадал, биелэлтийн мөр, XP ledger үлдэж, User мөрийн нэргүйжүүлэлтээр холбогдоно. | FH-Backend (+ pet FH-AI-Game) |
+
 **Нээлттэй:**
 
 | ID | Асуулт | Нөлөөлөх ажил |
@@ -125,11 +154,15 @@ Privacy policy ─ #9, #14(3), #16b
 | D11 | Pet adventure: аялалд байх дүрслэл (9 төлөвөөс гадуурх статик зураг уу, `SLEEPING` уу?), бэлгийн каталог, дизайнерын asset. | #19 |
 | D12 | Widget: зөвхөн iOS-оор эхлэх үү? Interactive check-in апп нээгдэх хүртэл синк хийгдэхгүйг хүлээн зөвшөөрөх үү, эсвэл зөвхөн харуулах widget уу? | #17 |
 | D13 | Хэмжилт: activation/D1/D7-д analytics хэрэгсэл (PostHog, Amplitude эсвэл өөрийн event хүснэгт) + feature flag; privacy policy-д тусгах. | Бүх A/B |
-| D14 | `expo-updates` (OTA) нэмэх эсэх. | Sprint 0–1 |
+| ~~D14~~ | ~~`expo-updates` (OTA)~~ — ✅ 2026-12-14 нэмсэн. | — |
+| D15 | Shared habit-ийн хувийн XP: одоогоор гэр бүлийн XP өдөрт 1 удаа, хувийн XP зөвхөн тэмдэглэсэн хүнд. Хэвээр үү, оролцсон бүх гишүүнд үү? | #22 |
+| D16 | Pet Evolution-ий босго (санал: Pet level 1–4 Baby, 5–9 Teen, 10–19 Adult, 20+ Legendary), буцаж доошлохгүй эсэх. | #21 |
+| D17 | Бүртгэл устгах: OWNER-ийн хувьд эзэмшил шилжүүлэхийг шаардах (default) уу, эсвэл дараагийн PARENT-д автоматаар шилжүүлэх үү? | Sprint 0 |
+| D18 | Family Challenge-ийн bonus хэмжээ, "оролцсон" гэсэн тодорхойлолт (долоо хоногт ≥ 1 биелэлт?). | #22 |
 
 ## 5. Дэд бүтцийн тэмдэглэл
 
-- `expo-updates` суулгаагүй → JS-only өөрчлөлт ч store review-ээр дамжина (D14).
+- `expo-updates` ✅ (runtime policy `appVersion`): JS-only өөрчлөлт OTA-аар; native сан нэмэх эсвэл `version` өөрчлөхөд шинэ EAS build.
 - Backend-д scheduler байхгүй (`@nestjs/schedule` алга), Render free instance 15 мин идэвхгүй бол унтдаг → товлосон ажлыг read-time тооцоолол эсвэл client local notification-оор (D8).
 - Шинэ сан нэмэх бүр owner-ийн зөвшөөрөл шаардана (AGENTS.md).
 

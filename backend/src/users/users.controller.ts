@@ -8,17 +8,20 @@ import {
   Param,
   Patch,
   Put,
+  Req,
   Res,
 } from '@nestjs/common';
-import type { Response } from 'express';
+import type { Request, Response } from 'express';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
   ApiEnvelopeResponse,
   ApiErrorResponses,
 } from '../common/decorators/api-envelope.decorator';
 import { AuthUser, CurrentUser } from '../common/decorators/auth.decorators';
+import { SensitiveRateLimit } from '../common/guards/rate-limit';
 import { UuidPipe } from '../common/pipes/uuid.pipe';
-import { MeDto, UpdateMeDto, UploadPhotoDto } from './dto/me.dto';
+import { AccountDeletionService } from './account-deletion.service';
+import { DeleteAccountDto, MeDto, UpdateMeDto, UploadPhotoDto } from './dto/me.dto';
 import { PhotosService } from './photos.service';
 import { UsersService } from './users.service';
 
@@ -29,6 +32,7 @@ export class UsersController {
   constructor(
     private readonly users: UsersService,
     private readonly photos: PhotosService,
+    private readonly accountDeletion: AccountDeletionService,
   ) {}
 
   @Get('me')
@@ -45,6 +49,25 @@ export class UsersController {
   @ApiErrorResponses(400, 401)
   update(@CurrentUser() user: AuthUser, @Body() dto: UpdateMeDto): Promise<MeDto> {
     return this.users.updateMe(user.userId, dto);
+  }
+
+  @Delete('me')
+  @SensitiveRateLimit()
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({
+    summary: 'Delete the account (password re-authentication)',
+    description:
+      'Leaves the family (an OWNER with other members must transfer ownership first; a lone ' +
+      'OWNER closes the family), revokes every session, deletes push tokens, photo and AI data, ' +
+      'and anonymises the profile. Completion history and the XP ledger stay, anonymised.',
+  })
+  @ApiErrorResponses(400, 401, 409, 429)
+  async deleteMe(
+    @CurrentUser() user: AuthUser,
+    @Body() dto: DeleteAccountDto,
+    @Req() req: Request,
+  ): Promise<void> {
+    await this.accountDeletion.deleteAccount(user.userId, dto.password, req.ip);
   }
 
   @Put('me/photo')

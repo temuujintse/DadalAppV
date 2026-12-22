@@ -53,7 +53,8 @@ export function useAcceptRecommendation() {
 
 export function useRejectRecommendation() {
   return useMutation({
-    mutationFn: (id: string) => api.post<AIRecommendation>(`/ai/coach/recommendations/${id}/reject`, {}),
+    mutationFn: (id: string) =>
+      api.post<AIRecommendation>(`/ai/coach/recommendations/${id}/reject`, {}),
     onMutate: (id) => {
       queryClient.setQueryData<AIRecommendation[]>(queryKeys.aiRecommendations, (list) =>
         list?.filter((r) => r.id !== id),
@@ -83,8 +84,10 @@ export function useSendChat() {
     mutationFn: (body: { conversationId?: string; message: string; clientKey: string }) =>
       api.post<AIChatResult>('/ai/coach/chat', body),
     onSuccess: (result) => {
-      queryClient.setQueryData<AIConversation>(queryKeys.aiConversation(result.conversationId), (c) =>
-        c ? { ...c, messages: [...c.messages, result.userMessage, result.assistantMessage] } : c,
+      queryClient.setQueryData<AIConversation>(
+        queryKeys.aiConversation(result.conversationId),
+        (c) =>
+          c ? { ...c, messages: [...c.messages, result.userMessage, result.assistantMessage] } : c,
       );
     },
     onSettled: refreshAI,
@@ -101,7 +104,10 @@ export function useDeleteConversation() {
 // ───────────── Smart Planner ─────────────
 
 export function useDayPlans() {
-  return useQuery({ queryKey: queryKeys.aiPlans, queryFn: () => api.get<AIDayPlans>('/ai/planner') });
+  return useQuery({
+    queryKey: queryKeys.aiPlans,
+    queryFn: () => api.get<AIDayPlans>('/ai/planner'),
+  });
 }
 
 export function useGeneratePlan() {

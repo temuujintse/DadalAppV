@@ -9,7 +9,8 @@ import { Screen } from '@/components/ui/Screen';
 import { Segmented } from '@/components/ui/Segmented';
 import { ListSkeleton } from '@/components/ui/Skeleton';
 import { InlineError } from '@/components/ui/StateViews';
-import { useAnalytics } from '@/features/ai/api';
+import { useAIStatus, useAnalytics } from '@/features/ai/api';
+import { AIDisabledNotice } from '@/features/ai/components/AIDisabledNotice';
 import { errorMessage } from '@/services/api/errors';
 import { makeStyles, radius, spacing, useTheme } from '@/theme';
 import type { AIAnalytics } from '@/types/api';
@@ -51,6 +52,7 @@ export default function InsightsScreen() {
 function Report({ data }: { data: AIAnalytics }) {
   const { colors } = useTheme();
   const styles = useStyles();
+  const status = useAIStatus();
   const m = data.metrics;
   const up = m.rateChange >= 0;
   const max = Math.max(1, ...m.byWeekday);
@@ -121,44 +123,48 @@ function Report({ data }: { data: AIAnalytics }) {
         </AppText>
       </Card>
 
-      <Card style={styles.ai}>
-        <View style={styles.aiHead}>
-          <Sparkles size={18} color={colors.purple} />
-          <AppText variant="label" color={colors.purpleText}>
-            AI тайлбар
-          </AppText>
-        </View>
-        {data.insight ? (
-          <>
-            <AppText>{data.insight.summary}</AppText>
-            {data.insight.positiveHighlights.map((t) => (
-              <AppText key={t} variant="caption">
-                ✅ {t}
-              </AppText>
-            ))}
-            {data.insight.improvementAreas.map((t) => (
-              <AppText key={t} variant="caption">
-                🌱 {t}
-              </AppText>
-            ))}
-            <AppText variant="caption" color={colors.secondary}>
-              {data.insight.periodComparison}
+      {status.data?.reason === 'USER_DISABLED' ? (
+        <AIDisabledNotice message="Тоон үзүүлэлт AI-гүй харагдана. AI тайлбар авах бол AI туслахыг асаана уу." />
+      ) : (
+        <Card style={styles.ai}>
+          <View style={styles.aiHead}>
+            <Sparkles size={18} color={colors.purple} />
+            <AppText variant="label" color={colors.purpleText}>
+              AI тайлбар
             </AppText>
-            {data.insight.suggestions.map((t) => (
-              <View key={t} style={styles.tip}>
-                <Lightbulb size={16} color={colors.warningText} />
-                <AppText variant="caption" style={styles.flex}>
-                  {t}
+          </View>
+          {data.insight ? (
+            <>
+              <AppText>{data.insight.summary}</AppText>
+              {data.insight.positiveHighlights.map((t) => (
+                <AppText key={t} variant="caption">
+                  ✅ {t}
                 </AppText>
-              </View>
-            ))}
-          </>
-        ) : (
-          <AppText variant="caption" color={colors.secondary}>
-            {data.insightMessage ?? 'AI тайлбар одоогоор алга.'}
-          </AppText>
-        )}
-      </Card>
+              ))}
+              {data.insight.improvementAreas.map((t) => (
+                <AppText key={t} variant="caption">
+                  🌱 {t}
+                </AppText>
+              ))}
+              <AppText variant="caption" color={colors.secondary}>
+                {data.insight.periodComparison}
+              </AppText>
+              {data.insight.suggestions.map((t) => (
+                <View key={t} style={styles.tip}>
+                  <Lightbulb size={16} color={colors.warningText} />
+                  <AppText variant="caption" style={styles.flex}>
+                    {t}
+                  </AppText>
+                </View>
+              ))}
+            </>
+          ) : (
+            <AppText variant="caption" color={colors.secondary}>
+              {data.insightMessage ?? 'AI тайлбар одоогоор алга.'}
+            </AppText>
+          )}
+        </Card>
+      )}
     </>
   );
 }

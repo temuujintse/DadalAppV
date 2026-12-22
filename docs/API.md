@@ -8,6 +8,7 @@
 
 ### 1.1 Base path, auth
 - Base path: **`/api/v1`** (`API_PREFIX`, `src/app.setup.ts`). `/health` ч мөн энэ prefix-ийн доор: `GET /api/v1/health`.
+- Prefix-ээс гадуур ганц route: **`GET /privacy`** (Public, envelope-гүй) — `backend/static/privacy.html`-ийг `text/html; charset=utf-8`, `Cache-Control: public, max-age=300`-тэй өгнө (`src/privacy/privacy.controller.ts`). Нийтийн URL: https://family-habit-api.onrender.com/privacy. Файл байхгүй бол 404. Swagger-д ороогүй.
 - Бүх route **JWT шаардана** (global `JwtAuthGuard`, `src/auth/jwt-auth.guard.ts`), `@Public()` гэж тэмдэглэснээс бусад. Header: `Authorization: Bearer <accessToken>`. Guard нь token-ийн signature/issuer/audience/хугацааг шалгаад, **хүсэлт бүрт** `AuthSession` идэвхтэй (revoke/expire болоогүй) ба хэрэглэгч `ACTIVE`, устаагүй эсэхийг DB-ээс шалгана.
 - Хэрэглэгчийн id-г зөвхөн token-оос авна (`@CurrentUser()`); familyId/role-ийг client-ээс хэзээ ч авахгүй — `FamilyAccessService` DB membership-ээс тодорхойлно.
 
@@ -15,7 +16,7 @@
 ```json
 { "success": true, "data": <payload>, "meta": { "page": 1, "limit": 20, "total": 57, "totalPages": 3 } }
 ```
-`meta` зөвхөн pagination-тэй жагсаалтад. Хоосон хариу `data: null`. Үл хамаарах: `GET /users/:id/photo` (raw image bytes).
+`meta` зөвхөн pagination-тэй жагсаалтад. Хоосон хариу `data: null`. Үл хамаарах: `GET /users/:id/photo` (raw image bytes), `GET /privacy` (HTML), `DELETE /users/me` (204, body-гүй).
 
 ### 1.3 Алдааны envelope (`src/common/filters/all-exceptions.filter.ts`)
 ```json
@@ -35,7 +36,7 @@ Global `ValidationPipe`: `whitelist + forbidNonWhitelisted + transform`, implici
 ### 1.6 Rate limit (`src/app.module.ts`, `src/common/guards/rate-limit.ts`)
 `@nestjs/throttler`, IP-аар (production-д `trust proxy = 1`):
 - **default**: `RATE_LIMIT_DEFAULT` (default 120) хүсэлт / 60 сек — бүх route.
-- **sensitive**: `RATE_LIMIT_AUTH` (default 10) / 60 сек — зөвхөн `@SensitiveRateLimit()` route-ууд (доорх хүснэгтэд 🔒).
+- **sensitive**: `RATE_LIMIT_AUTH` (default 10) / 60 сек — зөвхөн `@SensitiveRateLimit()` route-ууд (доорх хүснэгтэд 🔒; `DELETE /users/me` ч багтана).
 - `GET /health` — `@SkipThrottle()`.
 - Хэтэрвэл 429 `RATE_LIMITED`. AI-ийн өдрийн квот тусдаа (429 `AI_QUOTA_EXCEEDED`, §11).
 
@@ -76,7 +77,15 @@ Global `ValidationPipe`: `whitelist + forbidNonWhitelisted + transform`, implici
 | PATCH | `/users/me` | Auth | `UpdateMeDto` | `MeDto` | 400, 401 |
 | PUT | `/users/me/photo` | Auth | `{ image: base64 (≤90 000 тэмдэгт) }` | `MeDto` | 400 `INVALID_IMAGE`, 401, 413 |
 | DELETE | `/users/me/photo` | Auth | — | `MeDto` | 401 |
+| DELETE | `/users/me` 🔒 | Auth | `{ password }` (1–128) | **204** (body-гүй) | 400 `VALIDATION_ERROR`, 401 `INVALID_PASSWORD`, 409 `OWNER_MUST_TRANSFER`, 429 |
 | GET | `/users/:id/photo` | Auth; зөвхөн өөрөө эсвэл нэг гэр бүлийн гишүүн | — | **raw bytes** (`Content-Type` = jpeg/png/webp, `Cache-Control: private, max-age=31536000, immutable`) | 401, 404 `PHOTO_NOT_FOUND` (эрхгүй ч 404) |
+
+**`DELETE /users/me` — бүртгэл устгах** (`src/users/account-deletion.service.ts`, App Store 5.1.1(v)):
+- Нууц үгээр дахин баталгаажуулна; буруу бол 401 `INVALID_PASSWORD` (бусад мэдээлэл задлахгүй). Mobile client энэ кодыг refresh хийх шалтгаан гэж үзэхгүй.
+- Гэр бүлээс одоогийн "гарах" логикоор гарна (ARCHITECTURE §3): OWNER өөр гишүүнтэй бол 409 `OWNER_MUST_TRANSFER` ("Гэр бүлээс гарахаас өмнө эзэмшигчийн эрхээ өөр гишүүнд шилжүүлнэ үү."), юу ч өөрчлөгдөхгүй; ганцаараа бол гэр бүл soft-delete + урилгууд revoke. Pending reward хүсэлт `CANCELLED`, habit assignment устана.
+- Амжилттай бол нэг serializable transaction-д: бүх `AuthSession` revoke (`ACCOUNT_DELETED`) → access/refresh token шууд хүчингүй; push token, нууц үг сэргээх код, профайл зураг, AI өгөгдөл (яриа+мессеж, санал, төлөвлөгөө, insight, pet AI мессеж, usage log, AI тохиргоо), notification inbox, sync operation устна; хэрэглэгчийн үүсгэсэн идэвхтэй урилга revoke; хэрэглэгчийн бичсэн чөлөөт текст: completion-ий `note` болон өөрийн reward redemption-ий `note` → `null` (эцэг эхийн `decisionNote` хадгалагдана), pet-ийн нэр → `Бамбаа` (species/level/XP/accessory хэвээр); хэрэглэгчийн үүсгэсэн PERSONAL дадал: completion-гүй бол hard delete (schedule/assignment/streak/AI plan item cascade), completion-тэй бол `title: "Устгагдсан дадал"`, `description`/`reminderTime: null`, `status: ARCHIVED`, `deletedAt` (completion мөр `onDelete: Restrict`). FAMILY дадал, completion мөр, XP ledger хадгалагдана (anonymize хийсэн `User`-ээр); профайл → `displayName: "Устгагдсан хэрэглэгч"`, `avatarKey: fox`, `photoUpdatedAt: null`, `notificationSettings: {}`; `User` → `email: deleted+<id>@invalid`, ашиглагдахгүй `passwordHash`, `status: DISABLED`, `deletedAt` тавигдана. Audit `USER_DELETED` (ip-тэй).
+- Үлдэх: `User` мөр (anonymized), completion түүх, append-only XP ledger, streak/achievement/pet/quest progress, audit log — бүгд anonymized `User`-ээр холбогдоно.
+- Устгасан хэрэглэгч дахин нэвтрэх боломжгүй; ижил имэйлээр шинээр бүртгүүлж болно (шинэ хэрэглэгч, хуучин өгөгдөлгүй).
 
 - `MeDto`: `{ id, email, createdAt, profile: { displayName, avatarKey, photoUrl, timezone, locale, onboardingCompletedAt }, family: { id, name, avatarKey, memberId, role } | null, gamification: { level, lifetimeXP, balanceXP } }`.
 - `UpdateMeDto`: `displayName?`, `avatarKey?`, `timezone?`, `onboardingCompleted?: boolean`.
@@ -282,5 +291,5 @@ AI-ийн нийтлэг алдаа: 503 `AI_DISABLED` (тохиргоо/key/opt
 6. **`MANAGE_QUESTS` permission** тодорхойлогдсон ч quest удирдах endpoint байхгүй (ARCHITECTURE §8: "гэр бүлийн өөрийн quest үүсгэх → дараа").
 7. **Streak хамгаалалт (ARCHITECTURE §13)** — pause/freeze API байхгүй; `UpdateHabitDto.status` `PAUSED`-ийг хүлээн авахгүй. Төлөвлөгдсөн.
 8. **Notification тохиргоо:** spec "Notification-ийн давтамж/цагийг хэрэглэгч тохируулна" гэдэг; `UserProfile.notificationSettings` байгаа ч API байхгүй.
-9. **Account устгах endpoint байхгүй** (`User.deletedAt` байгаа ч бичих route алга).
+9. ~~**Account устгах endpoint байхгүй**~~ — шийдэгдсэн 2026-12-17: `DELETE /users/me` (дээрх Users хэсэг).
 10. **`PUT /users/me/photo` хэт том зураг** нь 413 биш 400 `INVALID_IMAGE` буцаана (64 KB-аас том ч body limit-д багтвал); 413 нь зөвхөн Express body limit (~100 KB)-ээс хэтэрвэл.

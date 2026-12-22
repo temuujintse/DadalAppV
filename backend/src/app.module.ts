@@ -21,6 +21,7 @@ import { InvitesModule } from './invites/invites.module';
 import { MailModule } from './mail/mail.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { PetsModule } from './pets/pets.module';
+import { PrivacyController } from './privacy/privacy.controller';
 import { QuestsModule } from './quests/quests.module';
 import { RewardsModule } from './rewards/rewards.module';
 import { SyncModule } from './sync/sync.module';
@@ -70,7 +71,7 @@ import { UsersModule } from './users/users.module';
     RewardsModule,
     SyncModule,
   ],
-  controllers: [HealthController],
+  controllers: [HealthController, PrivacyController],
   providers: [
     // Order matters: rate limiting runs before authentication.
     { provide: APP_GUARD, useClass: ThrottlerGuard },

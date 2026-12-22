@@ -5,10 +5,21 @@ const SIZE = 256;
 
 export type PhotoSource = 'library' | 'camera';
 
+/** Thrown when the camera / photo library permission is denied (message is Mongolian). */
+export class PhotoPermissionError extends Error {
+  constructor(
+    readonly source: PhotoSource,
+    message: string,
+  ) {
+    super(message);
+    this.name = 'PhotoPermissionError';
+  }
+}
+
 /**
  * Lets the user pick or take a square photo and returns it as a small base64 JPEG
  * (256×256, ~15–40 KB) — the server stores only this, never the original.
- * Returns null when cancelled; throws a Mongolian message when permission is denied.
+ * Returns null when cancelled; throws PhotoPermissionError (Mongolian message) when permission is denied.
  */
 export async function pickProfilePhoto(source: PhotoSource): Promise<string | null> {
   const permission =
@@ -16,7 +27,8 @@ export async function pickProfilePhoto(source: PhotoSource): Promise<string | nu
       ? await ImagePicker.requestCameraPermissionsAsync()
       : await ImagePicker.requestMediaLibraryPermissionsAsync();
   if (!permission.granted) {
-    throw new Error(
+    throw new PhotoPermissionError(
+      source,
       source === 'camera'
         ? 'Камер ашиглах зөвшөөрөл өгөөгүй байна. Утасны тохиргооноос зөвшөөрнө үү.'
         : 'Зургийн санд хандах зөвшөөрөл өгөөгүй байна. Утасны тохиргооноос зөвшөөрнө үү.',

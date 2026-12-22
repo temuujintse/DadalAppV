@@ -4,12 +4,13 @@ import {
   DefaultTheme,
   Stack,
   ThemeProvider as NavigationThemeProvider,
+  type NativeStackNavigationOptions,
   type Theme as NavigationTheme,
 } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { ReactNode, useEffect, useState } from 'react';
-import { LogBox, StyleSheet, View } from 'react-native';
+import { LogBox, Platform, StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { ReducedMotionConfig, ReduceMotion } from 'react-native-reanimated';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -185,6 +186,12 @@ function RootNavigator() {
   }
 
   const hasFamily = Boolean(me.data?.family);
+  // iOS: native page sheet. Android has no modal presentation, so these rise from the bottom
+  // to read as a modal instead of another push.
+  const modalOptions: NativeStackNavigationOptions = {
+    presentation: 'modal',
+    ...(Platform.OS === 'android' && !reduceMotion ? { animation: 'slide_from_bottom' } : {}),
+  };
 
   return (
     <>
@@ -192,7 +199,8 @@ function RootNavigator() {
         screenOptions={{
           headerShown: false,
           contentStyle: { backgroundColor: colors.background },
-          animation: reduceMotion ? 'none' : 'slide_from_right',
+          // Platform-native push (iOS slide + swipe-back, Android default); none under Reduce Motion.
+        animation: reduceMotion ? 'none' : 'default',
         }}
       >
         {/* Always reachable: resolves "/" (and every guard flip) to the right group. */}
@@ -208,14 +216,16 @@ function RootNavigator() {
 
         <Stack.Protected guard={signedIn && hasFamily}>
           <Stack.Screen name="(tabs)" />
-          <Stack.Screen name="invite" options={{ presentation: 'modal' }} />
-          <Stack.Screen name="habit/new" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="invite" options={modalOptions} />
+          <Stack.Screen name="habit/new" options={modalOptions} />
           <Stack.Screen name="habit/[id]/index" />
-          <Stack.Screen name="habit/[id]/edit" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="habit/[id]/edit" options={modalOptions} />
           <Stack.Screen name="progress" />
           <Stack.Screen name="quests" />
           <Stack.Screen name="rewards" />
           <Stack.Screen name="notifications" />
+          <Stack.Screen name="settings" />
+          <Stack.Screen name="profile-edit" />
           <Stack.Screen name="ai/coach" />
           <Stack.Screen name="ai/insights" />
         </Stack.Protected>

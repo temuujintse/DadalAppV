@@ -26,6 +26,8 @@ export interface HabitFormProps {
   members: FamilyMember[];
   /** OWNER/PARENT may create family habits and change assignees */
   canManageFamily: boolean;
+  /** False in personal mode (no family): the type picker is hidden, habits are PERSONAL. */
+  hasFamily?: boolean;
   submitting: boolean;
   serverError: string | null;
   onSubmit: (values: HabitFormValues) => void;
@@ -40,6 +42,7 @@ export function HabitForm({
   initialValues,
   members,
   canManageFamily,
+  hasFamily = true,
   submitting,
   serverError,
   onSubmit,
@@ -154,7 +157,7 @@ export function HabitForm({
         />
       </Section>
 
-      {isCreate ? (
+      {isCreate && hasFamily ? (
         <Section title="Төрөл">
           <Controller
             control={control}

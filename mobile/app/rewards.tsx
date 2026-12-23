@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
-import { Gift, Pencil, Plus, Sparkles, Trash2 } from 'lucide-react-native';
+import { router } from 'expo-router';
+import { Gift, KeyRound, Pencil, Plus, Sparkles, Trash2, UserPlus } from 'lucide-react-native';
 import { AnimatedNumber } from '@/components/ui/AnimatedNumber';
 import { AppText } from '@/components/ui/AppText';
 import { BackHeader } from '@/components/ui/BackHeader';
@@ -9,10 +10,12 @@ import { Card } from '@/components/ui/Card';
 import { Screen } from '@/components/ui/Screen';
 import { Segmented } from '@/components/ui/Segmented';
 import { ListSkeleton } from '@/components/ui/Skeleton';
-import { EmptyState, ErrorState } from '@/components/ui/StateViews';
+import { EmptyState, ErrorState, LoadingState } from '@/components/ui/StateViews';
+import { useMe } from '@/features/auth/api';
 import { useFamily } from '@/features/family/api';
 import { familyUi } from '@/features/family/roles';
 import { useMyGamification } from '@/features/gamification/api';
+import { familyScope } from '@/features/gamification/family-scope';
 import { useDeleteReward, useRedeem, useRedemptions, useRewards } from '@/features/rewards/api';
 import { RedemptionRow } from '@/features/rewards/components/RedemptionRow';
 import { RewardFormSheet } from '@/features/rewards/components/RewardFormSheet';
@@ -24,7 +27,52 @@ import type { Reward } from '@/types/api';
 
 type RewardsView = 'catalog' | 'requests';
 
+/**
+ * The rewards catalog and redemptions belong to a family (404 NOT_IN_FAMILY without one).
+ * Personal mode (ROADMAP D22) never mounts those queries; opening /rewards directly shows an
+ * invitation to create or join a family instead of an error.
+ */
 export default function RewardsScreen() {
+  const me = useMe();
+  const scope = familyScope(me.data);
+  if (scope === 'family') return <RewardsContent />;
+  return (
+    <Screen>
+      <BackHeader />
+      <AppText variant="title">Шагнал</AppText>
+      {scope === 'loading' ? <LoadingState /> : <PersonalRewards />}
+    </Screen>
+  );
+}
+
+function PersonalRewards() {
+  const { colors } = useTheme();
+  const styles = useStyles();
+  return (
+    <EmptyState
+      icon={<Gift size={28} color={colors.primary} />}
+      title="Шагнал гэр бүлтэй нээгдэнэ"
+      message="Гэр бүлээ нэмбэл цуглуулсан XP-ээ эцэг эхийн нэмсэн шагналд зарцуулж болно. Таны XP, түвшин, pet хэвээр үлдэнэ."
+      action={
+        <View style={styles.personalActions}>
+          <Button
+            title="Гэр бүл үүсгэх"
+            icon={<UserPlus size={18} color={colors.onPrimary} />}
+            onPress={() => router.push('/create-family')}
+          />
+          <Button
+            title="Урилгын кодоор нэгдэх"
+            variant="secondary"
+            icon={<KeyRound size={18} color={colors.text} />}
+            onPress={() => router.push('/join-family')}
+          />
+        </View>
+      }
+    />
+  );
+}
+
+function RewardsContent() {
   const family = useFamily();
   const manager = family.data ? familyUi.canEditFamily(family.data.myRole) : false;
   const rewards = useRewards();
@@ -291,6 +339,7 @@ function Section({ title }: { title: string }) {
 const useStyles = makeStyles((colors) =>
   StyleSheet.create({
     header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+    personalActions: { alignSelf: 'stretch', gap: spacing.sm },
     balance: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
     balanceIcon: {
       width: 48,

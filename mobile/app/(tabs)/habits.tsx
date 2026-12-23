@@ -11,6 +11,7 @@ import { Screen } from '@/components/ui/Screen';
 import { Segmented } from '@/components/ui/Segmented';
 import { ListSkeleton } from '@/components/ui/Skeleton';
 import { EmptyState, ErrorState } from '@/components/ui/StateViews';
+import { useMe } from '@/features/auth/api';
 import { HabitScope, useHabits } from '@/features/habits/api';
 import { HabitCard } from '@/features/habits/components/HabitCard';
 import { useRefreshOnFocus } from '@/hooks/useRefreshOnFocus';
@@ -21,7 +22,11 @@ type Filter = Exclude<HabitScope, 'today'>;
 
 export default function HabitsScreen() {
   const { colors } = useTheme();
-  const [filter, setFilter] = useState<Filter>('all');
+  const me = useMe();
+  const hasFamily = Boolean(me.data?.family);
+  const [chosenFilter, setFilter] = useState<Filter>('all');
+  // Personal mode has only personal habits: no filter, list everything.
+  const filter: Filter = hasFamily ? chosenFilter : 'all';
   const [archived, setArchived] = useState(false);
   const habits = useHabits(filter, archived ? 'ARCHIVED' : 'ACTIVE');
   useRefreshOnFocus([habits.refetch]);
@@ -44,16 +49,18 @@ export default function HabitsScreen() {
         ) : null}
       </View>
 
-      <Segmented
-        accessibilityLabel="Шүүлтүүр"
-        value={filter}
-        onChange={setFilter}
-        options={[
-          { value: 'all', label: 'Бүгд' },
-          { value: 'personal', label: 'Хувийн' },
-          { value: 'family', label: 'Гэр бүл' },
-        ]}
-      />
+      {hasFamily ? (
+        <Segmented
+          accessibilityLabel="Шүүлтүүр"
+          value={filter}
+          onChange={setFilter}
+          options={[
+            { value: 'all', label: 'Бүгд' },
+            { value: 'personal', label: 'Хувийн' },
+            { value: 'family', label: 'Гэр бүл' },
+          ]}
+        />
+      ) : null}
 
       {!archived && dueToday.length > 0 ? (
         <View style={styles.progress}>

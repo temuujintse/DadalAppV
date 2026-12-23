@@ -1,6 +1,7 @@
 import { Redirect } from 'expo-router';
 import { useMe } from '@/features/auth/api';
 import { useSessionStore } from '@/store/session.store';
+import { meRouteInput, routeAccess } from '@/utils/route-access';
 
 /**
  * Entry hub for "/". When a Stack.Protected guard flips (login, logout, joining or leaving a
@@ -12,5 +13,5 @@ export default function Index() {
 
   if (!signedIn) return <Redirect href="/welcome" />;
   if (!me.data) return null; // root layout shows loading/error until `me` is known
-  return <Redirect href={me.data.family ? '/home' : '/family-setup'} />;
+  return <Redirect href={routeAccess({ signedIn, ...meRouteInput(me.data) }).entry} />;
 }

@@ -9,6 +9,20 @@ export interface UpdateProfileBody {
   timezone?: string;
 }
 
+/**
+ * "Ганцаараа эхлэх" (ROADMAP D22): marks onboarding done on the server, which opens the app
+ * without a family on every device. One-way on the server; a family always wins.
+ */
+export async function completeOnboarding(): Promise<Me> {
+  const me = await api.patch<Me>('/users/me', { onboardingCompleted: true });
+  queryClient.setQueryData(queryKeys.me, me);
+  return me;
+}
+
+export function useCompleteOnboarding() {
+  return useMutation({ mutationFn: completeOnboarding });
+}
+
 export function useUpdateProfile() {
   return useMutation({
     mutationFn: (body: UpdateProfileBody) => api.patch<Me>('/users/me', body),

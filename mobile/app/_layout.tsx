@@ -30,6 +30,7 @@ import { queryClient } from '@/services/query-client';
 import { loadMotionPreference, useMotionStore } from '@/store/motion.store';
 import { loadAppearancePreference } from '@/store/appearance.store';
 import { useSessionStore } from '@/store/session.store';
+import { meRouteInput, routeAccess } from '@/utils/route-access';
 import {
   ColorTokens,
   darkColors,
@@ -133,10 +134,10 @@ function MotionConfig() {
 }
 
 /**
- * Route access is derived from server state:
- *   signed out            → (auth)
- *   signed in, no family  → (onboarding)
- *   signed in with family → (tabs) + modals
+ * Route access is derived from server state (see `routeAccess`, ROADMAP D22):
+ *   signed out                       → (auth)
+ *   signed in, no family, no choice  → (onboarding)
+ *   signed in with family / personal → (tabs) + modals
  */
 function RootNavigator() {
   const signedIn = useSessionStore((s) => s.status === 'signedIn');
@@ -185,7 +186,7 @@ function RootNavigator() {
     );
   }
 
-  const hasFamily = Boolean(me.data?.family);
+  const access = routeAccess({ signedIn, ...meRouteInput(me.data) });
   // iOS: native page sheet. Android has no modal presentation, so these rise from the bottom
   // to read as a modal instead of another push.
   const modalOptions: NativeStackNavigationOptions = {
@@ -206,15 +207,16 @@ function RootNavigator() {
         {/* Always reachable: resolves "/" (and every guard flip) to the right group. */}
         <Stack.Screen name="index" />
 
-        <Stack.Protected guard={!signedIn}>
+        <Stack.Protected guard={access.auth}>
           <Stack.Screen name="(auth)" />
         </Stack.Protected>
 
-        <Stack.Protected guard={signedIn && !hasFamily}>
+        {/* Personal mode keeps create / join reachable from the Family tab. */}
+        <Stack.Protected guard={access.onboarding}>
           <Stack.Screen name="(onboarding)" />
         </Stack.Protected>
 
-        <Stack.Protected guard={signedIn && hasFamily}>
+        <Stack.Protected guard={access.app}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="invite" options={modalOptions} />
           <Stack.Screen name="habit/new" options={modalOptions} />

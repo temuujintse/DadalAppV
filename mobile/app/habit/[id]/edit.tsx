@@ -2,6 +2,7 @@ import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo } from 'react';
 import { ErrorState, LoadingState } from '@/components/ui/StateViews';
+import { useMe } from '@/features/auth/api';
 import { useMembers } from '@/features/family/api';
 import { useHabit, useSetAssignees, useUpdateHabit } from '@/features/habits/api';
 import { HabitForm } from '@/features/habits/components/HabitForm';
@@ -11,7 +12,9 @@ import { errorMessage } from '@/services/api/errors';
 export default function EditHabitScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const habit = useHabit(id);
-  const members = useMembers();
+  const me = useMe();
+  const hasFamily = Boolean(me.data?.family);
+  const members = useMembers(hasFamily);
   const update = useUpdateHabit(id);
   const assign = useSetAssignees(id);
 
@@ -38,7 +41,7 @@ export default function EditHabitScreen() {
     [habit.data?.id],
   );
 
-  if (habit.isPending || members.isPending) return <LoadingState />;
+  if (habit.isPending || (hasFamily && members.isPending)) return <LoadingState />;
   if (!initialValues || !habit.data) {
     return <ErrorState message={errorMessage(habit.error)} onRetry={() => void habit.refetch()} />;
   }
@@ -73,7 +76,8 @@ export default function EditHabitScreen() {
       mode="edit"
       initialValues={initialValues}
       members={members.data ?? []}
-      canManageFamily={isFamily && habit.data.canManage}
+      canManageFamily={isFamily && hasFamily && habit.data.canManage}
+      hasFamily={hasFamily}
       submitting={update.isPending || assign.isPending}
       serverError={failure ? errorMessage(failure) : null}
       onSubmit={(v) => void onSubmit(v)}

@@ -12,11 +12,13 @@ import { errorMessage } from '@/services/api/errors';
 
 export default function NewHabitScreen() {
   const me = useMe();
-  const members = useMembers();
+  // Personal mode (no family): no member list, and the form offers only personal habits.
+  const hasFamily = Boolean(me.data?.family);
+  const members = useMembers(hasFamily);
   const create = useCreateHabit();
   const initialValues = useMemo(() => defaultHabitForm(), []);
 
-  if (!me.data || members.isPending) return <LoadingState />;
+  if (!me.data || (hasFamily && members.isPending)) return <LoadingState />;
   const canManageFamily = me.data.family ? familyUi.canEditFamily(me.data.family.role) : false;
 
   return (
@@ -25,6 +27,7 @@ export default function NewHabitScreen() {
       initialValues={initialValues}
       members={members.data ?? []}
       canManageFamily={canManageFamily}
+      hasFamily={hasFamily}
       submitting={create.isPending}
       serverError={create.isError ? errorMessage(create.error) : null}
       onSubmit={(v) =>

@@ -10,12 +10,13 @@ import { Screen } from '@/components/ui/Screen';
 import { openPrivacyPolicy } from '@/config/links';
 import { useMe } from '@/features/auth/api';
 import { ROLE_LABELS } from '@/features/family/roles';
-import { useLeaderboard, useMyGamification } from '@/features/gamification/api';
+import { useMyGamification } from '@/features/gamification/api';
 import { FamilyPodium } from '@/features/gamification/components/FamilyPodium';
 import { useHabits } from '@/features/habits/api';
 import { ProfilePhoto } from '@/features/profile/components/ProfilePhoto';
 import { usePhotoActions } from '@/features/profile/photo-actions';
 import { useRefreshOnFocus } from '@/hooks/useRefreshOnFocus';
+import { queryClient, queryKeys } from '@/services/query-client';
 import { makeStyles, radius, spacing, useTheme } from '@/theme';
 
 /** Floating streak pill: height and gap above the tab bar. */
@@ -38,14 +39,19 @@ export default function ProfileScreen() {
   const xp = useMyGamification();
   const allHabits = useHabits('all');
   const todayHabits = useHabits('today');
-  const board = useLeaderboard('week');
   const photo = usePhotoActions(Boolean(me.data?.profile.photoUrl));
+  const hasFamily = Boolean(me.data?.family);
+  // The weekly podium owns its leaderboard query (family only); refresh it while it is mounted.
+  const refetchBoard = () =>
+    hasFamily
+      ? queryClient.refetchQueries({ queryKey: queryKeys.leaderboard('week'), type: 'active' })
+      : undefined;
   useRefreshOnFocus([
     me.refetch,
     xp.refetch,
     allHabits.refetch,
     todayHabits.refetch,
-    board.refetch,
+    refetchBoard,
   ]);
 
   if (!me.data) return null; // root navigator guarantees `me` before showing tabs
@@ -60,17 +66,17 @@ export default function ProfileScreen() {
   const done = due.filter((h) => h.today.isCompleted).length;
   const showPill = habits.length > 0;
 
-  const refreshing =
-    me.isRefetching || xp.isRefetching || allHabits.isRefetching || board.isRefetching;
+  const refreshing = me.isRefetching || xp.isRefetching || allHabits.isRefetching;
   const onRefresh = () => {
     void me.refetch();
     void xp.refetch();
     void allHabits.refetch();
     void todayHabits.refetch();
-    void board.refetch();
+    void refetchBoard();
   };
 
-  const subtitle = family ? `${family.name} · ${ROLE_LABELS[family.role]}` : null;
+  // Personal mode (ROADMAP D22) reads "Хувь хүн" instead of the family name.
+  const subtitle = family ? `${family.name} · ${ROLE_LABELS[family.role]}` : 'Хувь хүн';
   const pillText = `🔥 ${currentStreak} хоногийн streak${due.length > 0 ? ` · Өнөөдөр ${done}/${due.length}` : ''}`;
 
   return (
@@ -143,7 +149,7 @@ export default function ProfileScreen() {
           />
         </View>
 
-        <FamilyPodium />
+        {family ? <FamilyPodium /> : null}
 
         <View style={styles.group}>
           <GroupRow
@@ -152,14 +158,17 @@ export default function ProfileScreen() {
             hint="Түвшин, XP, амжилтын тэмдэг"
             onPress={() => router.push('/progress')}
           />
-          <GroupRow
-            divider
-            icon={<Gift size={20} color={colors.rewardIcon} />}
-            title="Шагнал"
-            hint="XP-ээ гэр бүлийн шагналд зарцуулах"
-            value={`${balanceXP} XP`}
-            onPress={() => router.push('/rewards')}
-          />
+          {/* The rewards catalog belongs to a family. */}
+          {family ? (
+            <GroupRow
+              divider
+              icon={<Gift size={20} color={colors.rewardIcon} />}
+              title="Шагнал"
+              hint="XP-ээ гэр бүлийн шагналд зарцуулах"
+              value={`${balanceXP} XP`}
+              onPress={() => router.push('/rewards')}
+            />
+          ) : null}
           <GroupRow
             divider
             icon={<Settings size={20} color={colors.rewardIcon} />}

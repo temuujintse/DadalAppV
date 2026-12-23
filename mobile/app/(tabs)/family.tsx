@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
 import Animated, { LayoutAnimationConfig } from 'react-native-reanimated';
-import { ChevronRight, Pencil, UserPlus, Users } from 'lucide-react-native';
+import { ChevronRight, KeyRound, Pencil, UserPlus, Users } from 'lucide-react-native';
 import { AppText } from '@/components/ui/AppText';
 import { listItemEntering, listLayout } from '@/components/ui/motionPresets';
 import { Avatar } from '@/components/ui/Avatar';
@@ -13,6 +13,7 @@ import { ProgressBar } from '@/components/ui/ProgressBar';
 import { Screen } from '@/components/ui/Screen';
 import { ListSkeleton } from '@/components/ui/Skeleton';
 import { EmptyState, ErrorState } from '@/components/ui/StateViews';
+import { useMe } from '@/features/auth/api';
 import { useFamily, useMembers, useRemoveMember } from '@/features/family/api';
 import { EditFamilySheet } from '@/features/family/components/EditFamilySheet';
 import { MemberActionsSheet } from '@/features/family/components/MemberActionsSheet';
@@ -26,6 +27,43 @@ import { makeStyles, radius, spacing, useTheme } from '@/theme';
 import type { FamilyMember } from '@/types/api';
 
 export default function FamilyScreen() {
+  const me = useMe();
+  const hasFamily = Boolean(me.data?.family);
+  return hasFamily ? <FamilyContent /> : <NoFamily />;
+}
+
+/** Personal mode (ROADMAP D22): invite to start a family; joining switches to family mode. */
+function NoFamily() {
+  const { colors } = useTheme();
+  const styles = useStyles();
+  return (
+    <Screen>
+      <AppText variant="title">Гэр бүл</AppText>
+      <EmptyState
+        icon={<Users size={28} color={colors.primary} />}
+        title="Та одоогоор ганцаараа явж байна"
+        message="Гэр бүлээ нэмбэл хамтын дадал, гэр бүлийн даалгавар, шагнал болон долоо хоногийн тэргүүлэгчид нээгдэнэ. Таны хувийн ахиц хэвээр үлдэнэ."
+        action={
+          <View style={styles.noFamilyActions}>
+            <Button
+              title="Гэр бүл үүсгэх"
+              icon={<UserPlus size={18} color={colors.onPrimary} />}
+              onPress={() => router.push('/create-family')}
+            />
+            <Button
+              title="Урилгын кодоор нэгдэх"
+              variant="secondary"
+              icon={<KeyRound size={18} color={colors.text} />}
+              onPress={() => router.push('/join-family')}
+            />
+          </View>
+        }
+      />
+    </Screen>
+  );
+}
+
+function FamilyContent() {
   const { colors } = useTheme();
   const styles = useStyles();
   const family = useFamily();
@@ -220,6 +258,7 @@ function MemberRow({ member, onPress }: { member: FamilyMember; onPress?: () => 
 const useStyles = makeStyles((c) =>
   StyleSheet.create({
     hero: { alignItems: 'center', gap: spacing.xs },
+    noFamilyActions: { alignSelf: 'stretch', gap: spacing.sm },
     heroTitle: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
     sectionHeader: {
       flexDirection: 'row',

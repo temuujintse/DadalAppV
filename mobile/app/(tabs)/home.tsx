@@ -29,16 +29,19 @@ import { formatLongDate, greeting } from '@/utils/date';
 
 export default function HomeScreen() {
   const me = useMe();
-  const family = useFamily();
+  // Personal mode (no family): skip the family request instead of hitting NOT_IN_FAMILY.
+  const hasFamily = Boolean(me.data?.family);
+  const family = useFamily(hasFamily);
   const todayHabits = useHabits('today');
   const xp = useMyGamification();
   const pet = usePet();
   const quests = useQuests();
   const { colors } = useTheme();
   const styles = useStyles();
+  const refetchFamily = () => (hasFamily ? family.refetch() : undefined);
   useRefreshOnFocus([
     me.refetch,
-    family.refetch,
+    refetchFamily,
     todayHabits.refetch,
     xp.refetch,
     pet.refetch,
@@ -57,7 +60,7 @@ export default function HomeScreen() {
     xpForNextLevel: 100,
     bestStreak: 0,
   };
-  const canInvite = family.data ? familyUi.canInvite(family.data.myRole) : false;
+  const canInvite = hasFamily && family.data ? familyUi.canInvite(family.data.myRole) : false;
 
   const due = todayHabits.data ?? [];
   const done = due.filter((h) => h.today.isCompleted).length;
@@ -66,7 +69,7 @@ export default function HomeScreen() {
     me.isRefetching || family.isRefetching || todayHabits.isRefetching || xp.isRefetching;
   const onRefresh = () => {
     void me.refetch();
-    void family.refetch();
+    void refetchFamily();
     void todayHabits.refetch();
     void xp.refetch();
     void pet.refetch();
@@ -186,7 +189,7 @@ export default function HomeScreen() {
         <AICoachEntry />
       </View>
 
-      {family.data ? (
+      {hasFamily && family.data ? (
         <View>
           <PressableScale
             onPress={() => router.navigate('/family')}
@@ -210,7 +213,7 @@ export default function HomeScreen() {
         </View>
       ) : null}
 
-      {family.data && family.data.memberCount === 1 && canInvite ? (
+      {hasFamily && family.data && family.data.memberCount === 1 && canInvite ? (
         <View>
           <PressableScale
             onPress={() => router.push('/invite')}

@@ -5,6 +5,8 @@ import { BackHeader } from '@/components/ui/BackHeader';
 import { Screen } from '@/components/ui/Screen';
 import { ListSkeleton } from '@/components/ui/Skeleton';
 import { EmptyState, ErrorState } from '@/components/ui/StateViews';
+import { useMe } from '@/features/auth/api';
+import { showsFamilyFeatures, visibleQuests } from '@/features/gamification/family-scope';
 import { useQuests } from '@/features/quests/api';
 import { QuestCard } from '@/features/quests/components/QuestCard';
 import { useNow } from '@/hooks/useNow';
@@ -23,6 +25,8 @@ function resetsIn(iso: string, now: Date): string {
 
 export default function QuestsScreen() {
   const quests = useQuests();
+  // Personal mode (D22): /quests works without a family; family quests are hidden defensively.
+  const hasFamily = showsFamilyFeatures(useMe().data);
   const now = useNow(60_000);
   const { colors } = useTheme();
   useRefreshOnFocus([quests.refetch]);
@@ -46,23 +50,24 @@ export default function QuestsScreen() {
     );
   }
 
+  const list = visibleQuests(quests.data, hasFamily);
   // Each group shares one period, so one reset countdown per group is accurate.
   const groups: { title: string; items: Quest[] }[] = [
     {
       title: 'Өнөөдрийн даалгавар',
-      items: quests.data.filter((q) => q.scope === 'USER' && q.period === 'DAILY'),
+      items: list.filter((q) => q.scope === 'USER' && q.period === 'DAILY'),
     },
     {
       title: 'Гэр бүл · өнөөдөр',
-      items: quests.data.filter((q) => q.scope === 'FAMILY' && q.period === 'DAILY'),
+      items: list.filter((q) => q.scope === 'FAMILY' && q.period === 'DAILY'),
     },
     {
       title: 'Энэ долоо хоног',
-      items: quests.data.filter((q) => q.period === 'WEEKLY'),
+      items: list.filter((q) => q.period === 'WEEKLY'),
     },
   ].filter((g) => g.items.length > 0);
 
-  const ready = quests.data.filter((q) => q.status === 'COMPLETED').length;
+  const ready = list.filter((q) => q.status === 'COMPLETED').length;
 
   return (
     <Screen refreshing={quests.isRefetching} onRefresh={() => void quests.refetch()}>

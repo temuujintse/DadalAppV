@@ -38,6 +38,8 @@ import {
 } from '@/features/pets/api';
 import { AnimatedPet } from '@/features/pets/components/AnimatedPet';
 import { usePetInteraction } from '@/features/ai/api';
+import { useMe } from '@/features/auth/api';
+import { showsFamilyFeatures } from '@/features/gamification/family-scope';
 import { PetMessageBubble } from '@/features/ai/components/PetMessageBubble';
 import { PetNameSheet } from '@/features/pets/components/PetNameSheet';
 import { useNow } from '@/hooks/useNow';
@@ -77,6 +79,8 @@ export default function PetScreen() {
   const accessories = useAccessories();
   const history = usePetHistory();
   const state = usePetAnimationState();
+  // Personal mode (D22): the rewards catalog belongs to a family, so its entry is hidden.
+  const familyFeatures = showsFamilyFeatures(useMe().data);
   const [editing, setEditing] = useState(false);
   // Tabs stay mounted: stop the pet's loops while another tab or screen is on top.
   const focused = useIsFocused();
@@ -193,12 +197,14 @@ export default function PetScreen() {
           subtitle="Өдөр, долоо хоногийн даалгавар ба шагнал"
           onPress={() => router.push('/quests')}
         />
-        <EntryRow
-          icon={<Gift size={22} color={colors.purpleText} />}
-          title="Шагнал"
-          subtitle="XP-ээ гэр бүлийн шагналд зарцуулах"
-          onPress={() => router.push('/rewards')}
-        />
+        {familyFeatures ? (
+          <EntryRow
+            icon={<Gift size={22} color={colors.purpleText} />}
+            title="Шагнал"
+            subtitle="XP-ээ гэр бүлийн шагналд зарцуулах"
+            onPress={() => router.push('/rewards')}
+          />
+        ) : null}
       </View>
 
       <AccessoryCollection
